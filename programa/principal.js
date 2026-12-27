@@ -1,8 +1,11 @@
-// Farol Widget: o programa. Abre a barrinha no topo da tela, põe o ícone na barra de tarefas, abre o painel por ele,
-// guarda o que a pessoa escolheu e faz a ligação com o Claude.
-const { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, powerMonitor, screen, shell, Tray } = require('electron');
+// Camarote: o programa. Abre a barrinha no topo da tela, põe o ícone na barra de tarefas, abre o painel por ele,
+// guarda o que a pessoa escolheu, faz a ligação com o Claude e se atualiza.
+const { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, net, powerMonitor, screen, shell, Tray } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
+const { spawn } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
 const { Escolhas } = require('./escolhas.js');
 const { Estado } = require('./estado.js');
 const { espia, limiteAcabou } = require('./conversa.js');
@@ -10,6 +13,7 @@ const { abreServidor } = require('./servidor.js');
 const { Configuracao } = require('./configuracao.js');
 const { Olheiro } = require('./olheiro.js');
 const { quadros, ondeAbre } = require('./bandeja.js');
+const { ULTIMA, novidade, baixa } = require('./atualizacao.js');
 
 const daqui = (...p) => path.join(__dirname, ...p);
 const seguro = { preload: daqui('preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true };
@@ -28,7 +32,7 @@ for (const [comeca, acaba] of [['lock-screen', 'unlock-screen'], ['suspend', 're
 }
 
 // com o Claude na frente, a barrinha não chama: a pessoa já está lá
-const dados = () => ({ ...estado.dados(), ...(olheiro.naFrente && { pedidos: [] }), ...ligacao, claudeAberto: olheiro.aberto, parada: descanso.size > 0, tema: escolhas.tema, abreComWindows: escolhas.abreComWindows });
+const dados = () => ({ ...estado.dados(), ...(olheiro.naFrente && { pedidos: [] }), ...ligacao, claudeAberto: olheiro.aberto, parada: descanso.size > 0, tema: escolhas.tema, abreComWindows: escolhas.abreComWindows, nova });
 function atualiza() {
   if (olheiro.naFrente) estado.vistos();
   if (JSON.stringify(estado.limites) !== JSON.stringify(escolhas.limites)) escolhas.guarda({ limites: estado.limites });
@@ -50,7 +54,7 @@ async function abrePorta() {
 async function conecta() {
   Object.assign(ligacao, { conectando: true, problema: '' });
   manda();
-  const problema = await porta.then((p) => configuracao.liga(p), () => 'Não consegui abrir a ligação com o Claude. Saia do Farol, abra de novo e tente outra vez.');
+  const problema = await porta.then((p) => configuracao.liga(p), () => 'Não consegui abrir a ligação com o Claude. Saia do Camarote, abra de novo e tente outra vez.');
   Object.assign(ligacao, { conectado: !problema, conectando: false, problema });
   if (!problema) abreComWindows();
   manda();
@@ -69,6 +73,33 @@ const NO_INICIO = '--com-o-windows';
 function abreComWindows() {
   const quer = escolhas.abreComWindows && ligacao.conectado;
   if (app.isPackaged && app.getLoginItemSettings({ args: [NO_INICIO] }).openAtLogin !== quer) app.setLoginItemSettings({ openAtLogin: quer, args: [NO_INICIO] });
+}
+
+// ---------- a versão nova ----------
+let nova = null; // { versao, baixado, problema, ... }. "baixado" vai de 0 a 100, e é null enquanto a pessoa não pediu
+const pastaNova = path.join(app.getPath('temp'), 'camarote-versao-nova');
+const busca = (endereco, opcoes) => net.fetch(endereco, { ...opcoes, credentials: 'omit' });
+async function procuraNova() {
+  try {
+    const resposta = await busca(ULTIMA);
+    if (!resposta.ok) return;
+    const achou = novidade(await resposta.json(), app.getVersion());
+    if (nova?.baixado != null) return;
+    nova = achou && { ...achou, baixado: null, problema: '' };
+    manda();
+    pintaIcone();
+  } catch {} // sem internet, fica para a próxima
+}
+async function instalaNova() {
+  if (!nova || nova.baixado !== null) return;
+  const conta = (mudou) => { Object.assign(nova, mudou); manda(); };
+  conta({ baixado: 0, problema: '' });
+  try {
+    const instalador = await baixa(nova, pastaNova, busca, (baixado) => conta({ baixado }));
+    // sem abrir janela, o instalador espera o Camarote sair, troca os arquivos e abre a versão nova
+    await once(spawn(instalador, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' }), 'spawn');
+    app.quit();
+  } catch { conta({ baixado: null, problema: 'Não deu para atualizar. Confira a internet.' }); }
 }
 
 // ---------- a barrinha ----------
@@ -103,7 +134,7 @@ function confereMouse() {
 }
 
 // ---------- o ícone da barra de tarefas ----------
-let mostra = { sinal: 'dormindo', tema: 'mar', frase: 'Farol Widget' }, giro, passo = 0;
+let mostra = { sinal: 'dormindo', tema: 'mar', frase: 'Camarote' }, giro, passo = 0;
 const imagens = new Map();
 // cada desenho é lido uma vez só. "escuro" e "claro" são as cores da barra de tarefas
 function desenho(nome) {
@@ -112,11 +143,11 @@ function desenho(nome) {
   return imagens.get(arquivo);
 }
 function pintaIcone() {
-  const { ms, nomes } = quadros(mostra.sinal), troca = () => bandeja.setImage(desenho(nomes[passo++ % nomes.length]));
+  const { ms, nomes } = quadros(mostra.sinal, nova), troca = () => bandeja.setImage(desenho(nomes[passo++ % nomes.length]));
   clearInterval(giro);
   troca();
   if (ms) giro = setInterval(troca, ms);
-  bandeja.setToolTip(mostra.frase);
+  bandeja.setToolTip(mostra.frase + (nova ? '\nSaiu uma versão nova' : ''));
 }
 function poeIcone() {
   mostra.tema = escolhas.tema;
@@ -185,6 +216,7 @@ ipcMain.on('acao', (evento, a) => {
   else if (a.tipo === 'painel') abrePainel();
   else if (a.tipo === 'alturaPainel') { altura = a.valor; poePainel(); }
   else if (a.tipo === 'fecharPainel') fechaPainel();
+  else if (a.tipo === 'atualizar') instalaNova();
   else if (a.tipo === 'sair') app.quit();
   else if (a.tipo === 'conectar') conecta();
   else if (a.tipo === 'desconectar') desconecta();
@@ -217,6 +249,12 @@ else {
     setInterval(() => estado.tique(), 1000);
     // já estava conectado: confere se os avisos batem com a porta e com esta versão do programa
     if (configuracao.ligada()) conecta();
+    // só o programa instalado se atualiza. Antes, apaga o instalador da última vez, que ainda pode estar acabando
+    if (app.isPackaged) {
+      fs.rm(pastaNova, { recursive: true, force: true, maxRetries: 9, retryDelay: 1000 }, () => {});
+      procuraNova();
+      setInterval(procuraNova, 3600000);
+    }
     // na primeira vez, o painel abre sozinho e pede para conectar
     if (escolhas.primeiraVez) abrePainel();
   });

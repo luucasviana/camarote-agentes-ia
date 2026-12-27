@@ -1,12 +1,12 @@
-// Farol Widget: o painel que abre pelo ícone da barra de tarefas.
+// Camarote: o painel que abre pelo ícone da barra de tarefas.
 //
 //   const painel = new Painel(elemento, (acao) => { ... });
 //   painel.recebe({ ...dados });
 //
-// Recebe os mesmos dados da barrinha e mais quatro: conectando, problema, abreComWindows e versao.
+// Recebe os mesmos dados da barrinha e mais quatro: conectando, problema, abreComWindows e nova.
 const MARCA_PAINEL = `
-<div class="painel" role="dialog" aria-label="Painel do Farol Widget">
-  <div class="topo"><img class="ico" alt="" width="32" height="32" src="arte/icone.png"><strong>Farol Widget</strong><span class="lig"><i></i><span class="ligt"></span></span></div>
+<div class="painel" role="dialog" aria-label="Painel do Camarote">
+  <div class="topo"><img class="ico" alt="" width="32" height="32" src="arte/icone.png"><strong>Camarote</strong><span class="lig"><i></i><span class="ligt"></span></span></div>
   <div class="falta">
     <h2></h2>
     <p></p>
@@ -15,6 +15,7 @@ const MARCA_PAINEL = `
   <div class="trio" role="group" aria-label="Tema da barrinha"><button type="button" data-tema-op="mar"><canvas aria-hidden="true"></canvas><span>Mar</span></button><button type="button" data-tema-op="campo"><canvas aria-hidden="true"></canvas><span>Campo</span></button><button type="button" data-tema-op="motor"><canvas aria-hidden="true"></canvas><span>Motor</span></button></div>
   <button class="chave" type="button" role="switch" aria-checked="false"><span>Abrir junto com o Windows</span><i></i></button>
   <p class="porque">O aplicativo do Claude não informa quanto do limite da semana já foi. A barrinha avisa quando ele acabar.</p>
+  <div class="nova" hidden><i></i><p></p><button class="atualiza" type="button"></button></div>
   <div class="pe"><button class="desliga" type="button">Desconectar</button><button class="sair" type="button">Sair</button></div>
 </div>
 <p class="vivo" aria-live="polite"></p>`;
@@ -28,7 +29,7 @@ class Painel extends Cena {
     this.raiz = raiz;
     this.aoAgir = aoAgir || (() => {});
     this.q = (s) => raiz.querySelector(s);
-    this.dados = { tema: 'mar', conectado: false, conectando: false, problema: '', abreComWindows: false, claudeAberto: null, sessoes: [], pedidos: [], limites: null };
+    this.dados = { tema: 'mar', conectado: false, conectando: false, problema: '', abreComWindows: false, claudeAberto: null, sessoes: [], pedidos: [], limites: null, nova: null };
     this.opcoes = [...raiz.querySelectorAll('[data-tema-op]')].map((b, i) => { const c = b.querySelector('canvas'); return { t: b.dataset.temaOp, b, c, i, x: c.getContext('2d', { alpha: false }), ant: 0 }; });
     this.luz.width = 256; this.luz.height = 160;
     this.R = this.monta();
@@ -37,6 +38,7 @@ class Painel extends Cena {
     o(this.q('.conecta'), 'click', () => { if (!this.dados.conectando) this.aoAgir({ tipo: 'conectar' }); });
     age('.desliga', () => ({ tipo: 'desconectar' }));
     age('.chave', () => ({ tipo: 'abreComWindows', valor: !this.dados.abreComWindows }));
+    o(this.q('.atualiza'), 'click', () => { if (this.dados.nova.baixado === null) this.aoAgir({ tipo: 'atualizar' }); });
     age('.sair', () => ({ tipo: 'sair' }));
     o(raiz, 'keydown', (e) => { if (e.key === 'Escape') this.aoAgir({ tipo: 'fecharPainel' }); });
     this.ro = new ResizeObserver(() => this.altura());
@@ -63,6 +65,11 @@ class Painel extends Cena {
     if (v && !antes.conectado && foco === this.q('.conecta')) this.q('.trio [aria-pressed=true]').focus({ preventScroll: true });
     if (!v && antes.conectado && foco === this.q('.desliga')) this.q('.conecta').focus({ preventScroll: true });
     if (v !== antes.conectado || a.conectando !== antes.conectando) this.q('.vivo').textContent = v ? 'Conectado ao Claude' : a.conectando ? 'Conectando com o Claude' : 'Sem conexão com o Claude';
+    const nova = a.nova, baixando = !!nova && nova.baixado !== null, aviso = !nova ? '' : baixando ? 'Baixando. No fim, o Camarote fecha e abre de novo sozinho.' : nova.problema || 'Saiu a versão ' + nova.versao;
+    this.q('.nova').hidden = !nova;
+    if (this.q('.nova p').textContent !== aviso) this.q('.nova p').textContent = this.q('.vivo').textContent = aviso;
+    this.q('.atualiza').textContent = baixando ? nova.baixado + '%' : nova && nova.problema ? 'Tentar de novo' : 'Atualizar';
+    this.q('.atualiza').setAttribute('aria-disabled', baixando);
     // as miniaturas mostram a mesma situação da barrinha
     const S = Array.isArray(a.sessoes) ? a.sessoes : [], n = S.filter((s) => s.estado === 'trabalhando').length, sem = a.limites && a.limites.semana;
     this.est = v ? 'work' : 'off'; this.andando = v ? Math.min(5, n || 2) : 0;

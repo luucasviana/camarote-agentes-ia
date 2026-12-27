@@ -1,4 +1,4 @@
-// Farol Widget: as frases que aparecem na barrinha e no painel, todas num lugar só.
+// Camarote: as frases que aparecem na barrinha e no painel, todas num lugar só.
 const FRASES = {
   mar: {
     uma: 'ancorada no cais', varias: 'ancoradas no cais',

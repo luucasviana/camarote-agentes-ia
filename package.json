@@ -1,10 +1,10 @@
 {
-  "name": "farol-widget",
-  "productName": "Farol Widget",
-  "version": "0.1.0",
+  "name": "camarote",
+  "productName": "Camarote",
+  "version": "0.2.0",
   "private": true,
   "description": "Um widget animado que mostra no topo da tela o que o Claude Code está fazendo",
-  "author": "Farol Widget",
+  "author": "Camarote",
   "main": "programa/principal.js",
   "scripts": {
     "start": "electron .",
@@ -18,8 +18,8 @@
     "koffi": "3.5.1"
   },
   "build": {
-    "appId": "com.farolwidget.app",
-    "productName": "Farol Widget",
+    "appId": "io.github.luucasviana.camarote",
+    "productName": "Camarote",
     "files": [
       "programa/**",
       "visual/**",
@@ -36,13 +36,13 @@
     "npmRebuild": false,
     "win": {
       "target": "nsis",
-      "icon": "icones/farol-widget.ico",
-      "artifactName": "Farol-Widget-${version}.${ext}"
+      "icon": "icones/camarote.ico",
+      "artifactName": "Camarote-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "shortcutName": "Farol Widget",
+      "shortcutName": "Camarote",
       "language": "1046",
       "installerLanguages": [
         "pt_BR"

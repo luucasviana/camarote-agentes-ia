@@ -1,4 +1,4 @@
-// Farol Widget: o motor de desenho dos três temas. Não precisa mexer aqui para ligar o programa ao Claude.
+// Camarote: o motor de desenho dos três temas. Não precisa mexer aqui para ligar o programa ao Claude.
 // Quem manda na cena é barra.js, por três coisas: est (a situação), papeis (o que cada sessão faz) e uso (o limite).
 const L = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255].map((v) => Math.pow(v / 255, 2.2)); };
 const mistura = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);

@@ -1,10 +1,12 @@
 <p align="center">
-  <img src="github/icone-animado.webp" width="148" alt="Ícone do Farol Widget: um farol com a luz girando sobre o mar">
+  <img src="github/icone-animado.webp" width="148" alt="Ícone do Camarote: um farol com a luz girando sobre o mar">
 </p>
-<h1 align="center">Farol Widget</h1>
-<p align="center">Veja de longe o que o Claude Code está fazendo.</p>
+<h1 align="center">Camarote Agentes IA</h1>
+<p align="center">Veja de camarote o que o Claude Code está fazendo.</p>
 
-Uma barrinha animada que fica no topo da tela do Windows. Ela mostra quantas sessões estão trabalhando e avisa quando o limite da semana acaba. Quando o Claude precisa de você, ela acende e chama a sua atenção, mesmo que você esteja em outro programa.
+Uma barrinha animada que fica no topo da tela do Windows e mostra o trabalho dos seus agentes de IA. Ela diz quantas sessões estão trabalhando e avisa quando o limite da semana acaba. Quando o Claude precisa de você, ela acende e chama a sua atenção, mesmo que você esteja em outro programa.
+
+**Funciona só com o Claude Code.**
 
 ## Três temas
 
@@ -28,24 +30,27 @@ Uma barrinha animada que fica no topo da tela do Windows. Ela mostra quantas ses
 - Ver quanto do limite da semana já foi, se você usa o Claude Code no terminal. O aplicativo não informa esse número.
 - Arrastar a barrinha para o lugar que preferir.
 - Trocar o tema pelo ícone da barra de tarefas.
+- Atualizar com um clique. Quando sai versão nova, o ícone ganha uma bolinha laranja: clique nele e em **Atualizar**.
 
 ## Instalar
 
-1. Baixe o instalador em [**Releases**](https://github.com/luucasviana/farol-widget/releases/latest) e abra.
+1. Baixe o instalador em [**Releases**](https://github.com/luucasviana/camarote-agentes-ia/releases/latest) e abra.
 2. O Windows deve avisar que não conhece o programa, porque ele não tem assinatura digital. Clique em **Mais informações** e em **Executar assim mesmo**.
-3. O Farol abre sozinho. Clique em **Conectar com o Claude**.
+3. O Camarote abre sozinho. Clique em **Conectar com o Claude**.
 
-Depois de conectado, ele passa a abrir junto com o Windows. Ao ligar o computador, pode levar uns 30 segundos para aparecer. Para desligar isso, clique no farol da barra de tarefas.
+Depois de conectado, ele passa a abrir junto com o Windows. Ao ligar o computador, pode levar uns 30 segundos para aparecer. Para desligar isso, clique no ícone do Camarote, na barra de tarefas.
 
 Precisa de Windows 10 ou 11 e do Claude Code. Se você também usa o Claude Code no terminal, atualize para a versão 2.1.335 ou mais nova: as antigas mostram um alerta ao abrir.
 
 Se o **Controle Inteligente de Aplicativos** do Windows 11 estiver ligado, ele não deixa abrir programas sem assinatura digital, como este.
 
-Para tirar o Farol, desinstale pelas configurações do Windows. Ele tira os avisos da configuração do Claude antes de sair.
+Para tirar o Camarote, desinstale pelas configurações do Windows. Ele tira os avisos da configuração do Claude antes de sair.
 
 ## Privacidade
 
 Tudo fica no seu computador. O botão **Conectar** acrescenta avisos na configuração do Claude Code, e o **Desconectar** tira.
+
+O Camarote só usa a internet para ver, no GitHub, se saiu uma versão nova dele e para baixá-la quando você pede.
 
 ## Créditos
 

@@ -1,4 +1,4 @@
-// Farol Widget: guarda no computador o que a pessoa escolheu.
+// Camarote: guarda no computador o que a pessoa escolheu.
 //
 //   const escolhas = new Escolhas(caminho);
 //   escolhas.tema;                       // o que está valendo

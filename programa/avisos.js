@@ -1,6 +1,6 @@
-// Farol Widget: o que entra e o que sai de ~/.claude/settings.json. Aqui só se calcula o conteúdo novo.
+// Camarote: o que entra e o que sai de ~/.claude/settings.json. Aqui só se calcula o conteúdo novo.
 // Quem lê, guarda a cópia, pede o ok da pessoa e grava é o programa.
-const MARCA = 'X-Farol: ';
+const MARCA = 'X-Camarote: ';
 const NO_WINDOWS = { curl: 'C:/Windows/System32/curl.exe', nada: 'NUL', sempre: 'file:///C:/Windows/win.ini' };
 
 // o número da conversa no aplicativo, para abrir a certa. No terminal essa variável não existe, e o cabeçalho não vai
@@ -14,7 +14,7 @@ function pecas({ porta, segredo, variavel = false, sistema = NO_WINDOWS }) {
   const conversa = variavel ? ['--variable', '%' + CONVERSA + '=', '--expand-header', 'X-Conversa: {{' + CONVERSA + '}}'] : [];
   // a segunda leitura, depois de --next, sempre dá certo: sem ela, com o programa fechado, o Claude mostraria "hook failed"
   const aviso = (espera, fundo) => ({ type: 'command', command: curl, args: ['-s', '-m', String(espera), '-o', nada, '-H', 'Content-Type: application/json', '-H', MARCA + segredo, ...conversa, '--data-binary', '@-', url + '/evento', '--next', '-s', '-o', nada, sempre], ...(fundo ? { async: true } : {}) });
-  const pedido = { type: 'http', url: url + '/pedido', headers: { 'X-Farol': segredo, 'X-Conversa': '$' + CONVERSA }, allowedEnvVars: [CONVERSA], timeout: 600 };
+  const pedido = { type: 'http', url: url + '/pedido', headers: { 'X-Camarote': segredo, 'X-Conversa': '$' + CONVERSA }, allowedEnvVars: [CONVERSA], timeout: 600 };
   const hooks = {};
   for (const e of ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'PostToolUseFailure', 'PostToolBatch', 'Stop', 'StopFailure']) hooks[e] = [{ hooks: [aviso(3, true)] }];
   hooks.Notification = [{ matcher: 'permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input', hooks: [aviso(3, true)] }];
@@ -24,7 +24,7 @@ function pecas({ porta, segredo, variavel = false, sistema = NO_WINDOWS }) {
   return { hooks, statusLine: { type: 'command', command: curl + ' -s -m 2 -H "' + MARCA + segredo + '" --data-binary "@-" ' + url + '/limites' } };
 }
 
-const nosso = (h) => !!h && ((h.headers && 'X-Farol' in h.headers) || (Array.isArray(h.args) && h.args.some((a) => String(a).startsWith(MARCA))));
+const nosso = (h) => !!h && ((h.headers && 'X-Camarote' in h.headers) || (Array.isArray(h.args) && h.args.some((a) => String(a).startsWith(MARCA))));
 const nossaLinha = (l) => !!l && typeof l.command === 'string' && l.command.includes(MARCA);
 const copia = (c) => (c && typeof c === 'object' && !Array.isArray(c) ? JSON.parse(JSON.stringify(c)) : {});
 

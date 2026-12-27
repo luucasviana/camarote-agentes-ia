@@ -1,4 +1,4 @@
-// Farol Widget: a ponte entre o programa e as janelas. O outro lado dela é visual/js/ligacao.js.
+// Camarote: a ponte entre o programa e as janelas. O outro lado dela é visual/js/ligacao.js.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('programa', {

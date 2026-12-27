@@ -54,7 +54,7 @@ Ligue as três peças de `programa/` às janelas e ao botão de conectar e desco
 
 ## 8. GitHub
 
-*Publicado em 27/12/2026: https://github.com/luucasviana/farol-widget*
+*Feita em 27/12/2026: https://github.com/luucasviana/camarote-agentes-ia*
 
 Antes de enviar, confira com a pessoa o nome, a licença, e se o repositório vai ser público ou privado. Confira também que não vai junto nenhuma senha, nenhum arquivo de configuração e nem a pasta `referencia/`.
 

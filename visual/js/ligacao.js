@@ -1,4 +1,4 @@
-// Farol Widget: a ponte entre o desenho e o programa.
+// Camarote: a ponte entre o desenho e o programa.
 //
 // O programa coloca na janela um objeto chamado "programa" (no Electron, pelo preload), com duas funções:
 //   programa.aoReceber((dados) => ...)   chama a função toda vez que algo muda no Claude

@@ -1,4 +1,4 @@
-// Farol Widget: põe e tira os nossos avisos no arquivo de configuração do Claude. O que entra e o que sai é conta de
+// Camarote: põe e tira os nossos avisos no arquivo de configuração do Claude. O que entra e o que sai é conta de
 // avisos.js; aqui se lê, se guarda a cópia e se grava.
 //
 //   const configuracao = new Configuracao();       // ~/.claude/settings.json, ou a pasta de CLAUDE_CONFIG_DIR
@@ -28,7 +28,7 @@ class Configuracao {
   constructor(pasta = process.env.CLAUDE_CONFIG_DIR || path.join(os.homedir(), '.claude')) {
     this.pasta = pasta;
     this.arquivo = path.join(pasta, 'settings.json');
-    this.copia = this.arquivo + '.antes-do-farol';
+    this.copia = this.arquivo + '.antes-do-camarote';
   }
 
   // bytes é null quando o arquivo ainda não existe

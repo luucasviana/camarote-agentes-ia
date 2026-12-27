@@ -1,4 +1,4 @@
-# Como o Farol Widget se comporta
+# Como o Camarote se comporta
 
 O desenho de tudo isto já está pronto em `visual/`. Este arquivo explica o que ele faz, para você ligar o programa sem quebrar nada.
 
@@ -23,6 +23,12 @@ A barrinha escolhe a situação sozinha, a partir dos dados que recebe. A ordem 
 O número de sessões trabalhando e o limite da semana usado aparecem sempre que couberem.
 
 O aplicativo do Claude não informa quanto do limite já foi: esse número só chega para quem usa o terminal. Sem ele, o cartão não fala de limite, e o painel explica o motivo. Quando o limite acaba, a barrinha avisa nos dois casos.
+
+## Quando sai versão nova
+
+O ícone da barra de tarefas ganha uma bolinha laranja, parada, no canto de cima à direita. No painel aparece "Saiu a versão 0.3.0", com o botão **Atualizar** no mesmo laranja. Um clique baixa a versão nova, fecha o Camarote e abre de novo, já conectado, com o mesmo tema e no mesmo lugar.
+
+As bolinhas amarela e verde ficam no mesmo canto e têm a vez, porque falam do Claude e passam logo.
 
 ## O que cada tema mostra
 

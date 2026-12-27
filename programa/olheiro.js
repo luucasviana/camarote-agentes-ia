@@ -1,4 +1,4 @@
-// Farol Widget: pergunta ao Windows se o Claude está na frente e se ele está aberto.
+// Camarote: pergunta ao Windows se o Claude está na frente e se ele está aberto.
 // Só olha o nome do programa. Nunca o título da janela, nem o que está nela.
 //
 //   const olheiro = new Olheiro({ aoMudar });

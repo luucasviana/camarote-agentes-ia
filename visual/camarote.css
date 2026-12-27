@@ -1,4 +1,4 @@
-/* Farol Widget: aparência da barrinha e do painel. As cores de cada tema ficam nas três primeiras regras.
+/* Camarote: aparência da barrinha e do painel. As cores de cada tema ficam nas três primeiras regras.
    As letras vêm junto com o programa, sem buscar nada na internet. */
 @font-face{font-family:'Instrument Sans';src:url(fontes/InstrumentSans.woff2) format('woff2');font-weight:400 700;font-stretch:75% 100%}
 @font-face{font-family:'Geist';src:url(fontes/Geist.woff2) format('woff2');font-weight:100 900}
@@ -157,8 +157,14 @@ html,body{margin:0;background:transparent;overflow:hidden}
 [data-tema=motor] .painel{font-family:'Geist','Instrument Sans','Segoe UI',system-ui,sans-serif;letter-spacing:-.008em}
 .painel .porque{margin:3px 0 9px;font-size:13px;line-height:18px;color:#a3a6ad;text-wrap:pretty}
 .painel.sem .chave,.painel.sem .porque,.painel.sem .pe{display:none}
+/* o laranja é o mesmo da bolinha do ícone, em icones/bandeja/, nos arquivos "-nova" */
+.nova{display:flex;align-items:center;gap:9px;min-height:36px;margin:7px 0 9px}
+.nova i{flex:none;width:9px;height:9px;border-radius:50%;background:#ff6a1f}
+.nova p{flex:1;line-height:18px;text-wrap:pretty}
 .painel button{border:0;background:none;color:inherit;font-size:inherit}
 .painel .conecta{background:var(--ac);color:var(--tinta2)}
+.painel .atualiza{flex:none;min-width:96px;height:36px;padding:0 14px;border-radius:9px;background:#ff6a1f;color:#2a1003;font-weight:600;transition:filter .2s}
+.painel .atualiza:hover{filter:brightness(1.08)}.painel .atualiza[aria-disabled=true]{filter:saturate(.55) brightness(.85)}
 .painel .trio button{background:#24506e;color:#fff}.painel .trio button[data-tema-op=campo]{background:#4a7440}.painel .trio button[data-tema-op=motor]{background:#0a0a0b}
 .ruim .falta h2::before{content:"";display:inline-block;width:8px;height:8px;margin:0 8px 2px 0;border-radius:50%;background:#ff7a59}
 .ruim .falta p{max-height:90px;overflow:auto;user-select:text;-webkit-user-select:text}

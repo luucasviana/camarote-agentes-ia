@@ -1,11 +1,13 @@
-// Farol Widget: o ícone da barra de tarefas. Aqui só se calcula quais desenhos ele mostra e onde o painel abre.
+// Camarote: o ícone da barra de tarefas. Aqui só se calcula quais desenhos ele mostra e onde o painel abre.
 // Quem mexe no ícone e nas janelas é principal.js.
 
-// os arquivos de cada sinal, na ordem, e de quanto em quanto tempo um troca pelo outro
-function quadros(sinal) {
-  if (sinal === 'trabalhando') return { ms: 130, nomes: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'trabalhando-' + n) };
+// os arquivos de cada sinal, na ordem, e de quanto em quanto tempo um troca pelo outro. Com versão nova, entra a bolinha laranja,
+// menos em "chamando" e "pronto": a deles fica no mesmo canto, fala do Claude e passa logo
+function quadros(sinal, nova) {
+  const fim = nova ? '-nova' : '';
+  if (sinal === 'trabalhando') return { ms: 130, nomes: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => 'trabalhando-' + n + fim) };
   if (sinal === 'chamando') return { ms: 600, nomes: ['chamando-1', 'chamando-2'] };
-  return { ms: 0, nomes: [sinal] };
+  return { ms: 0, nomes: [sinal === 'pronto' ? sinal : sinal + fim] };
 }
 
 // o painel fica centrado no ícone, mas sempre dentro da área livre da tela e a 8 px dela. Como o ícone está na barra

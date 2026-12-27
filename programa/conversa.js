@@ -1,4 +1,4 @@
-// Farol Widget: descobre, no arquivo da conversa, o que nenhum aviso conta: que a pessoa já decidiu um pedido na tela do Claude,
+// Camarote: descobre, no arquivo da conversa, o que nenhum aviso conta: que a pessoa já decidiu um pedido na tela do Claude,
 // e qual limite acabou. São detalhes internos do Claude, que podem mudar. Se mudarem, o cartão só demora mais para sair,
 // e a barrinha deixa de dizer que o limite acabou.
 const fs = require('node:fs');

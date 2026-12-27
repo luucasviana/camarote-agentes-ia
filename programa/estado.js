@@ -1,4 +1,4 @@
-// Farol Widget: transforma os avisos do Claude Code nos dados que a barrinha mostra.
+// Camarote: transforma os avisos do Claude Code nos dados que a barrinha mostra.
 // Não sabe nada de janela, de rede nem de arquivo. As regras estão em docs/3-conexao.md.
 //
 //   const estado = new Estado({ aoMudar: () => mandaParaAsJanelas(estado.dados()) });

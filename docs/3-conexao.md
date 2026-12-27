@@ -57,7 +57,7 @@ Dois tipos de aviso. `PORTA` e `SEGREDO` são sorteados na primeira vez e guarda
 {
   "type": "command",
   "command": "C:/Windows/System32/curl.exe",
-  "args": ["-s", "-m", "3", "-o", "NUL", "-H", "Content-Type: application/json", "-H", "X-Farol: SEGREDO", "--data-binary", "@-", "http://127.0.0.1:PORTA/evento", "--next", "-s", "-o", "NUL", "file:///C:/Windows/win.ini"],
+  "args": ["-s", "-m", "3", "-o", "NUL", "-H", "Content-Type: application/json", "-H", "X-Camarote: SEGREDO", "--data-binary", "@-", "http://127.0.0.1:PORTA/evento", "--next", "-s", "-o", "NUL", "file:///C:/Windows/win.ini"],
   "async": true
 }
 ```
@@ -78,7 +78,7 @@ Eles só entram se o `curl` do computador for o 8.3 ou mais novo. Um mais antigo
 {
   "type": "http",
   "url": "http://127.0.0.1:PORTA/pedido",
-  "headers": { "X-Farol": "SEGREDO", "X-Conversa": "$CLAUDE_CODE_HOST_SESSION_ID" },
+  "headers": { "X-Camarote": "SEGREDO", "X-Conversa": "$CLAUDE_CODE_HOST_SESSION_ID" },
   "allowedEnvVars": ["CLAUDE_CODE_HOST_SESSION_ID"],
   "timeout": 600
 }
@@ -110,7 +110,7 @@ Cada entrada tem este formato:
 
 - Antes da primeira mudança, mostre à pessoa o que vai entrar e faça uma cópia do arquivo ao lado.
 - Acrescente. Nunca troque nem apague avisos que já existiam.
-- Reconheça os seus pelo cabeçalho `X-Farol`, para poder tirar só eles.
+- Reconheça os seus pelo cabeçalho `X-Camarote`, para poder tirar só eles.
 - Se o arquivo não abrir por erro de escrita, não mexa. Avise pelo campo `problema`.
 - Se a pessoa usa a variável `CLAUDE_CONFIG_DIR`, a pasta é outra.
 - Sessões já abertas costumam perceber a mudança sozinhas (documentado).
@@ -246,7 +246,7 @@ O Claude Code entrega o limite à linha de status, em `rate_limits`, para quem a
 Para receber, em `settings.json`:
 
 ```json
-"statusLine": { "type": "command", "command": "C:/Windows/System32/curl.exe -s -m 2 -H \"X-Farol: SEGREDO\" --data-binary \"@-\" http://127.0.0.1:PORTA/limites" }
+"statusLine": { "type": "command", "command": "C:/Windows/System32/curl.exe -s -m 2 -H \"X-Camarote: SEGREDO\" --data-binary \"@-\" http://127.0.0.1:PORTA/limites" }
 ```
 
 - O que o servidorzinho devolver aparece no rodapé do terminal (testado). Devolva algo útil, como "semana 41%, 5 horas 24%".
@@ -276,10 +276,10 @@ O aplicativo não roda a linha de status, então o número nunca chega (testado)
 ## Segurança
 
 - O servidorzinho escuta só em `127.0.0.1`.
-- Recuse tudo o que vier sem o `X-Farol` certo, ou com o cabeçalho `Origin`: assim, nenhuma página da internet consegue falar com ele.
+- Recuse tudo o que vier sem o `X-Camarote` certo, ou com o cabeçalho `Origin`: assim, nenhuma página da internet consegue falar com ele.
 - Nenhum caminho do servidorzinho aprova nada. Quem aprova é só a pessoa, na barrinha.
 - Não grave pedidos, comandos nem mensagens em arquivo.
-- Nada sai do computador. O painel promete isso à pessoa.
+- Nada da pessoa sai do computador. O painel promete isso a ela. O programa só usa a internet para perguntar ao GitHub qual é a última versão e, se a pessoa pedir, baixar o instalador. Vai sem cookie e sem nada que diga quem ela é.
 
 ## O que ainda falta testar
 

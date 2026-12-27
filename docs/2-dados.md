@@ -35,6 +35,7 @@ Mande o objeto inteiro ou só o que mudou. Listas são sempre trocadas por intei
 | `conectando` | só no painel: mostra "Conectando" |
 | `problema` | só no painel: explica em palavras simples por que não conectou |
 | `abreComWindows` | só no painel: posição da chave |
+| `nova` | só no painel: `null`, ou `{ versao, baixado, problema }` quando saiu versão nova. `baixado` é `null` até a pessoa pedir, e depois vai de 0 a 100 |
 
 Todas as datas são em milissegundos, como em `Date.now()`. `usado` vai de 0 a 100.
 
@@ -101,6 +102,7 @@ Todas as datas são em milissegundos, como em `Date.now()`. `usado` vai de 0 a 1
 | `{ tipo: 'desconectar' }` | tira a ligação e manda `conectado: false` |
 | `{ tipo: 'abreComWindows', valor }` | liga ou desliga, guarda e manda os dados |
 | `{ tipo: 'fecharPainel' }` | esconde o painel |
+| `{ tipo: 'atualizar' }` | baixa a versão nova, confere, fecha o programa e instala |
 | `{ tipo: 'sair' }` | fecha o programa |
 
 ## Se o mouse escapar

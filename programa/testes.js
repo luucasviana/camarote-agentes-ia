@@ -7,6 +7,7 @@ const { Configuracao } = require('./configuracao.js');
 const { Olheiro } = require('./olheiro.js');
 const { quadros, ondeAbre } = require('./bandeja.js');
 const { espia, limiteAcabou } = require('./conversa.js');
+const { novidade, baixa } = require('./atualizacao.js');
 const assert = require('node:assert'), http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
 let n=0; const ok=(t,f)=>{f();n++;console.log('ok  ' + t)};
@@ -109,7 +110,7 @@ ok('negar ou dispensar no próprio Claude também tira o pedido, e só o de quem
 });
 
 ok('decidiu no Claude um comando demorado: o cartão sai já, sem esperar o comando acabar', () => {
-  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'farol-')), transcript_path = path.join(pasta, 's1.jsonl'), anota = (x) => fs.appendFileSync(transcript_path, JSON.stringify(x) + '\n');
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'camarote-')), transcript_path = path.join(pasta, 's1.jsonl'), anota = (x) => fs.appendFileSync(transcript_path, JSON.stringify(x) + '\n');
   try {
     const e = new Estado({ agora: () => t, espia }), soltou = [], tem = () => { e.tique(); return e.dados().pedidos.map((p) => p.comando); }, usa = (tool_use_id, command, x) => { e.evento(ev('PreToolUse', { tool_name: 'Bash', tool_input: { command }, tool_use_id, transcript_path, ...x })); e.pedido(ev('PermissionRequest', { tool_name: 'Bash', tool_input: { command }, transcript_path, ...x }), (corpo) => soltou.push(corpo)); };
     usa('u1', 'npm test'); assert.deepEqual(tem(), ['npm test'], 'conversa nova, ainda sem arquivo');
@@ -168,7 +169,7 @@ ok('limite',()=>{const e=E();
   assert.equal(e.dados().limites.semana.usado,41.2)});
 
 // no aplicativo o número do limite nunca chega. Só dá para saber quando ele acaba, por uma anotação na conversa
-const comConversa = (faz) => { const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'farol-')), transcript_path = path.join(pasta, 's1.jsonl'); try { faz(transcript_path, (x) => fs.appendFileSync(transcript_path, JSON.stringify(x) + '\n')); } finally { fs.rmSync(pasta, { recursive: true, force: true }); } };
+const comConversa = (faz) => { const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'camarote-')), transcript_path = path.join(pasta, 's1.jsonl'); try { faz(transcript_path, (x) => fs.appendFileSync(transcript_path, JSON.stringify(x) + '\n')); } finally { fs.rmSync(pasta, { recursive: true, force: true }); } };
 const semCota = (rateLimitType, resetsAt) => ({ type: 'assistant', error: 'rate_limit', quotaLimits: { status: 'rejected', resetsAt, rateLimitType, upgradePaths: ['upgrade_plan'], isUsingOverage: false } });
 
 ok('o limite acabou no aplicativo: diz qual foi e quando volta, até a pessoa tentar de novo', () => comConversa((transcript_path, anota) => {
@@ -195,7 +196,7 @@ ok('cada aviso diz de qual conversa do aplicativo veio', () => {
 ok('só usa a variável com um curl que sabe ler', () => { const v = (x) => leVariavel('curl ' + x + ' (Windows) libcurl/' + x); assert.deepEqual(['7.83.1', '8.2.1', '8.3.0', '8.23.0', '9.0.0'].map(v), [false, false, true, true, true]); assert.equal(leVariavel(''), false); });
 
 ok('o último limite conhecido volta quando o programa abre de novo', () => {
-  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'farol-')), a = path.join(pasta, 'e.json'), limites = { semana: { usado: 100, zera: 5 }, cinco: null };
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'camarote-')), a = path.join(pasta, 'e.json'), limites = { semana: { usado: 100, zera: 5 }, cinco: null };
   try {
     assert.equal(new Escolhas(a).limites, null); new Escolhas(a).guarda({ limites }); assert.deepEqual(new Escolhas(a).limites, limites);
     new Escolhas(a).guarda({ tema: 'campo' }); assert.deepEqual(new Escolhas(a).limites, limites, 'mudar o tema não esquece o limite');
@@ -215,7 +216,7 @@ ok('settings.json: acrescenta e devolve igual',()=>{const op={porta:5,segredo:'z
   assert.equal(r.hooks.Stop[0].hooks[0].command,'meu.sh')});
 
 // o que a pessoa escolheu, guardado num arquivo
-const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'farol-')), arquivo = path.join(pasta, 'escolhas.json');
+const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'camarote-')), arquivo = path.join(pasta, 'escolhas.json');
 process.on('exit', () => fs.rmSync(pasta, { recursive: true, force: true }));
 
 ok('escolhas: na primeira vez, a barrinha fica no meio', () => { assert.equal(new Escolhas(arquivo).lugar, 0); });
@@ -299,7 +300,7 @@ ok('configuração: o que a pessoa mudou enquanto estava ligado fica', () => {
   const agora = JSON.parse(fs.readFileSync(c.arquivo, 'utf8')); agora.model = 'sonnet'; agora.hooks.Stop.push({ hooks: [{ type: 'command', command: 'novo.sh' }] }); fs.writeFileSync(c.arquivo, JSON.stringify(agora));
   assert.equal(c.desliga(), '');
   assert.deepEqual(JSON.parse(fs.readFileSync(c.arquivo, 'utf8')), { model: 'sonnet', hooks: { Stop: [{ hooks: [{ type: 'command', command: 'novo.sh' }] }] } });
-  assert.deepEqual(tem(c), ['settings.json', 'settings.json.antes-do-farol'], 'a cópia de antes continua ao lado');
+  assert.deepEqual(tem(c), ['settings.json', 'settings.json.antes-do-camarote'], 'a cópia de antes continua ao lado');
 });
 
 ok('configuração: mudou a porta, os avisos acompanham e a cópia continua sendo a de antes', () => {
@@ -357,6 +358,24 @@ ok('ícone: cada sinal tem os seus desenhos, nos três temas e nas duas cores', 
     for (const nome of quadros(sinal).nomes) assert.ok(fs.existsSync(path.join(__dirname, '..', 'icones', 'bandeja', cor, tema, nome + '.ico')), [cor, tema, nome].join('/'));
 });
 
+ok('ícone: com versão nova, a bolinha laranja entra onde não há outra bolinha', () => {
+  const nomes = (sinal) => quadros(sinal, true).nomes;
+  assert.deepEqual([nomes('parado'), nomes('dormindo'), nomes('pronto'), nomes('chamando')], [['parado-nova'], ['dormindo-nova'], ['pronto'], ['chamando-1', 'chamando-2']]);
+  assert.deepEqual([quadros('trabalhando', true).ms, nomes('trabalhando').length, nomes('trabalhando')[7]], [130, 8, 'trabalhando-8-nova']);
+  for (const cor of ['escuro', 'claro']) for (const tema of ['mar', 'campo', 'motor']) for (const sinal of ['dormindo', 'parado', 'trabalhando'])
+    for (const nome of nomes(sinal)) assert.ok(fs.existsSync(path.join(__dirname, '..', 'icones', 'bandeja', cor, tema, nome + '.ico')), [cor, tema, nome].join('/'));
+});
+
+// a versão nova
+ok('versão nova: só oferece o que é mais novo, com instalador e com a soma para conferir', () => {
+  const publicado = (v, exe) => ({ tag_name: 'v' + v, assets: [{ name: 'notas.txt', digest: 'sha256:' + '0'.repeat(64), size: 1, browser_download_url: 'https://x/notas.txt' }, { name: `Farol-${v}.exe`, digest: 'sha256:' + 'ab'.repeat(32), size: 5, browser_download_url: 'https://x/camarote.exe', ...exe }] });
+  assert.deepEqual(novidade(publicado('0.2.0'), '0.1.0'), { versao: '0.2.0', endereco: 'https://x/camarote.exe', tamanho: 5, soma: 'ab'.repeat(32) });
+  assert.equal(novidade(publicado('0.10.0'), '0.9.9')?.versao, '0.10.0', 'dez vem depois de nove');
+  assert.equal(novidade(publicado('1.0.0'), '0.9.9')?.versao, '1.0.0');
+  for (const [resposta, atual, motivo] of [[publicado('0.2.0'), '0.2.0', 'a mesma'], [publicado('0.1.9'), '0.2.0', 'mais velha'], [publicado('0.2.0', { digest: null }), '0.1.0', 'sem a soma'], [publicado('0.2.0', { name: 'farol.zip' }), '0.1.0', 'sem instalador'],
+    [publicado('teste'), '0.1.0', 'o nome não é uma versão'], [{ message: 'API rate limit exceeded' }, '0.1.0', 'o GitHub recusou'], [null, '0.1.0', 'resposta vazia']]) assert.equal(novidade(resposta, atual), null, motivo);
+});
+
 ok('painel: a 8 px da barra de tarefas e da beira, em qualquer lado', () => {
   const abre = (icone, area) => { const { x, y, width, height } = ondeAbre(icone, area, 372, 300); assert.deepEqual([width, height], [372, 300]); return [x, y]; };
   const ic = (x, y) => ({ x, y, width: 24, height: 40 }), tela = { x: 0, y: 0, width: 1920, height: 1080 };
@@ -376,10 +395,17 @@ ok('painel: com o ícone na caixinha da setinha, fica acima dele, sem cobrir', (
 });
 
 (async()=>{const e=E(),s=await abreServidor({segredo:'abc',estado:e});const manda=(h,c='{}',m='POST',u='/evento')=>new Promise((r)=>{const q=http.request({port:s.porta,host:'127.0.0.1',method:m,path:u,headers:h},(x)=>{x.resume();r(x.statusCode)});q.on('error',()=>r('erro'));q.end(c)});
-  const R=[await manda({}),await manda({'x-farol':'errado'}),await manda({'x-farol':'abc',origin:'https://site.com'}),await manda({'x-farol':'abc'},'','GET'),await manda({'x-farol':'abc'},'{quebrado'),await manda({'x-farol':'abc'},'{}'),await manda({'x-farol':'abc'},'{}','POST','/outro')]; assert.deepEqual(R,[403,403,403,403,400,200,404]);console.log('ok  servidor recusa quem não deve',R.join());
+  const R=[await manda({}),await manda({'x-camarote':'errado'}),await manda({'x-camarote':'abc',origin:'https://site.com'}),await manda({'x-camarote':'abc'},'','GET'),await manda({'x-camarote':'abc'},'{quebrado'),await manda({'x-camarote':'abc'},'{}'),await manda({'x-camarote':'abc'},'{}','POST','/outro')]; assert.deepEqual(R,[403,403,403,403,400,200,404]);console.log('ok  servidor recusa quem não deve',R.join());
   // o aviso de verdade, com o curl do Windows: a conversa chega, e o que não tem cara de conversa é recusado
   { const h = comAvisos({}, { porta: s.porta, segredo: 'abc', variavel: true }).config.hooks.Stop[0].hooks[0], manda = (session_id, conversa) => new Promise((r) => { const p = require('node:child_process').spawn(h.command, h.args, { windowsHide: true, env: { ...process.env, CLAUDE_CODE_HOST_SESSION_ID: conversa } }); p.on('close', r); p.stdin.end(JSON.stringify(ev('SessionStart', { session_id }))); });
     assert.deepEqual(await Promise.all([manda('app', 'local_ab-12'), manda('terminal', undefined), manda('estranho', 'local_a/../b?c')]), [0, 0, 0]); assert.deepEqual(['app', 'terminal', 'estranho'].map((id) => e.sessoes.get(id).conversa), ['local_ab-12', undefined, undefined]); ['app', 'terminal', 'estranho'].forEach((id) => e.sessoes.delete(id)); console.log('ok  o aviso traz a conversa do aplicativo'); }
   // a ligação cai: o pedido sai
-  await new Promise((r)=>{const q=http.request({port:s.porta,host:'127.0.0.1',method:'POST',path:'/pedido',headers:{'x-farol':'abc'}},()=>{});q.on('error',()=>{});q.end(JSON.stringify(ev('PermissionRequest',{tool_name:'Bash',tool_input:{command:'x'}})));setTimeout(()=>{assert.equal(e.dados().pedidos.length,1);q.destroy();setTimeout(()=>{assert.equal(e.dados().pedidos.length,0);console.log('ok  ligação caiu, pedido saiu');r()},150)},150)});
-  s.fecha();console.log('TOTAL', n + 3)})();
+  await new Promise((r)=>{const q=http.request({port:s.porta,host:'127.0.0.1',method:'POST',path:'/pedido',headers:{'x-camarote':'abc'}},()=>{});q.on('error',()=>{});q.end(JSON.stringify(ev('PermissionRequest',{tool_name:'Bash',tool_input:{command:'x'}})));setTimeout(()=>{assert.equal(e.dados().pedidos.length,1);q.destroy();setTimeout(()=>{assert.equal(e.dados().pedidos.length,0);console.log('ok  ligação caiu, pedido saiu');r()},150)},150)});
+  // a versão nova: baixa numa pasta limpa, conta o andamento e não entrega arquivo trocado
+  { const certo = Buffer.alloc(300000, 'camarote'), soma = require('node:crypto').createHash('sha256').update(certo).digest('hex'), pasta = path.join(os.tmpdir(), 'camarote-testes-' + process.pid), andou = [];
+    const site = http.createServer((q, r) => { r.statusCode = q.url === '/sumiu' ? 404 : 200; r.end(certo); }); await new Promise((r) => site.listen(0, '127.0.0.1', r));
+    const pega = (u, soma, aoAndar = () => {}) => baixa({ endereco: `http://127.0.0.1:${site.address().port}${u}`, tamanho: certo.length, soma }, pasta, fetch, aoAndar);
+    assert.ok(fs.readFileSync(await pega('/', soma, (n) => andou.push(n))).equals(certo)); assert.equal(andou.at(-1), 100); assert.ok(andou.every((n, i) => !i || n > andou[i - 1]), 'avisa só quando o número muda');
+    fs.writeFileSync(path.join(pasta, 'intruso.dll'), ''); await assert.rejects(pega('/', 'f'.repeat(64))); assert.deepEqual(fs.readdirSync(pasta), [], 'nem o arquivo trocado nem o que já estava lá');
+    await assert.rejects(pega('/sumiu', soma)); fs.rmSync(pasta, { recursive: true }); site.closeAllConnections(); site.close(); console.log('ok  versão nova: baixa numa pasta limpa, conta o andamento e não entrega arquivo trocado'); }
+  s.fecha();console.log('TOTAL', n + 4)})();

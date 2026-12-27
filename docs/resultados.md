@@ -134,13 +134,28 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 - A peça `koffi` funciona dentro do programa instalado.
 - O antivírus do Windows não acusou nada no instalador.
 - **Reiniciar (27/12/2026):** o Windows abriu o Farol sozinho, 29 segundos depois da entrada. O dono já o tinha aberto pelo atalho, 5 segundos antes, e o painel pulou na tela sem ninguém pedir. Isso foi corrigido. Para ver a fila: Visualizador de Eventos, `Microsoft-Windows-Shell-Core/Operational`, eventos 9705 a 9708.
-- **Falta conferir de verdade** a versão corrigida depois de reiniciar, instalar em outro usuário do Windows e abrir o instalador baixado da internet, com o aviso azul.
+- **Falta conferir de verdade** a versão corrigida depois de reiniciar e instalar em outro usuário do Windows.
 
 **Etapa 8 (27/12/2026)**
 
 - A página é pública, na conta pessoal do dono, com a licença MIT. O instalador fica em Releases, a partir da versão 0.1.0.
 - Antes de enviar, foram conferidos os textos, as imagens, as animações e o conteúdo do instalador: nenhuma senha, e-mail nem nome de projeto real.
 - Os commits usam o endereço anônimo do GitHub, para o e-mail do dono não ficar público.
+- O dono baixou o instalador pela página e instalou por cima, e funcionou. O Farol continuou conectado e com o mesmo tema.
+
+**Atualização automática (27/12/2026)**
+
+- Pedida pelo dono depois da etapa 8: bolinha laranja no ícone, botão da mesma cor no painel e um clique para atualizar.
+- O ensaio usou dois instaladores de verdade, com o nome "Farol Ensaio", e um GitHub de mentira no próprio computador. Um clique trocou a versão, o programa abriu sozinho, continuou conectado, com o mesmo tema e no mesmo lugar, e o instalador baixado foi apagado.
+- Também foram provados: sem internet, arquivo trocado no caminho e instalador bloqueado pelo Windows. Nos três, o Farol continua aberto, e nos dois últimos o painel explica.
+- **Falta conferir de verdade** uma atualização vinda do GitHub.
+
+**Nome novo (27/12/2026)**
+
+- O Farol Widget virou **Camarote** a partir da versão 0.2.0. Na página do GitHub, Camarote Agentes IA. O nome antigo não falava de IA, e já havia outros programas chamados Farol que fazem o mesmo.
+- Para o Windows, é outro programa: mudaram o nome, a pasta, o `appId` e o cabeçalho dos avisos, que agora é `X-Camarote`. Assim, desinstalar um não mexe nos avisos do outro.
+- **Quem tem o Farol Widget 0.1.0 desinstala antes de instalar o Camarote.** Ele não procura versões novas, e, sem desinstalar, ficam duas barrinhas.
+- `visual/js/arte.js` e `visual/js/desenhos.js` são gerados e não foram editados: o nome antigo continua na primeira linha de cada um.
 
 ## Como ficou o computador
 

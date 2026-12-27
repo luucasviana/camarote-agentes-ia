@@ -1,4 +1,4 @@
-// Farol Widget: a barrinha no topo da tela.
+// Camarote: a barrinha no topo da tela.
 //
 //   const barra = new Barrinha(elemento, (acao) => { ... });
 //   barra.recebe({ ...dados });   // o programa conta o que está acontecendo no Claude

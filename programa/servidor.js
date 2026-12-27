@@ -1,4 +1,4 @@
-// Farol Widget: o servidorzinho que ouve o Claude Code. Só atende este computador, e só quem sabe o segredo.
+// Camarote: o servidorzinho que ouve o Claude Code. Só atende este computador, e só quem sabe o segredo.
 const http = require('node:http');
 
 const TEMPO_DO_PEDIDO = 600000; // o mesmo "timeout" do PEDIDO em avisos.js
@@ -8,7 +8,7 @@ function abreServidor({ porta = 0, segredo, estado }) {
   const servidor = http.createServer((req, res) => {
     const fim = (codigo, corpo = '', tipo = 'application/json') => { if (res.writableEnded || res.destroyed) return; res.writeHead(codigo, { 'content-type': tipo + '; charset=utf-8' }); res.end(corpo); };
     // página da internet sempre manda Origin: nenhuma pode falar aqui
-    if (req.method !== 'POST' || req.headers['x-farol'] !== segredo || req.headers.origin) { req.resume(); return fim(403); }
+    if (req.method !== 'POST' || req.headers['x-camarote'] !== segredo || req.headers.origin) { req.resume(); return fim(403); }
     const partes = []; let tamanho = 0;
     req.on('data', (p) => { tamanho += p.length; if (tamanho > MAIOR) req.destroy(); else partes.push(p); });
     req.on('end', () => {

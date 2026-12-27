@@ -1,6 +1,6 @@
-# Farol Widget
+# Camarote
 
-Um programa para Windows que mostra no topo da tela o que o Claude Code está fazendo e chama a pessoa quando ele precisa dela. O desenho está pronto e aprovado. O programa também está pronto, em `programa/`, com instalador, e publicado em https://github.com/luucasviana/farol-widget.
+Um programa para Windows que mostra no topo da tela o que o Claude Code está fazendo e chama a pessoa quando ele precisa dela. O desenho está pronto e aprovado. O programa também está pronto, em `programa/`, com instalador, e publicado em https://github.com/luucasviana/camarote-agentes-ia.
 
 ## Antes de começar
 

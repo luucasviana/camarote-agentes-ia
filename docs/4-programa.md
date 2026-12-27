@@ -61,6 +61,8 @@ Os arquivos ficam em `icones/bandeja/<escuro|claro>/<mar|campo|motor>/`. Cada `.
 | `pronto` | `pronto.ico` | fixo |
 | `dormindo` | `dormindo.ico` | fixo |
 
+Com versão nova, `parado`, `trabalhando` e `dormindo` usam os arquivos terminados em `-nova.ico`, com a bolinha laranja (`#ff6a1f`, a mesma cor do botão do painel).
+
 - `escuro` e `claro` são as cores da barra de tarefas: `nativeTheme.shouldUseDarkColorsForSystemIntegratedUI`. Troque quando `nativeTheme` avisar mudança.
 - Carregue as imagens uma vez e guarde. Não leia o arquivo a cada quadro.
 - O texto que aparece ao passar o mouse é a `frase`.
@@ -83,7 +85,7 @@ Um arquivo em `app.getPath('userData')`: `tema`, `lugar`, `abreComWindows`, `por
 ## Outros cuidados
 
 - **Um só por vez:** `app.requestSingleInstanceLock()`. Abrir de novo mostra o painel. Quando é o Windows que abre de novo, não mostra: veja o próximo item.
-- **Abrir com o Windows:** `app.setLoginItemSettings`. Começa ligado depois que a pessoa conecta pela primeira vez. Desconectado, sai da lista: sem conexão, o painel não mostra a chave, e a pessoa não teria como desligar. Uma falha ao conectar não mexe na lista. Vale só para o programa instalado. O Windows abre os programas numa fila, que no computador do dono demorou de 1 a 29 segundos. Nesse tempo, a pessoa pode abrir pelo atalho. Por isso a entrada na lista leva `--com-o-windows`, e o segundo Farol fecha sem mostrar o painel.
+- **Abrir com o Windows:** `app.setLoginItemSettings`. Começa ligado depois que a pessoa conecta pela primeira vez. Desconectado, sai da lista: sem conexão, o painel não mostra a chave, e a pessoa não teria como desligar. Uma falha ao conectar não mexe na lista. Vale só para o programa instalado. O Windows abre os programas numa fila, que no computador do dono demorou de 1 a 29 segundos. Nesse tempo, a pessoa pode abrir pelo atalho. Por isso a entrada na lista leva `--com-o-windows`, e o segundo Camarote fecha sem mostrar o painel.
 - **Tela bloqueada ou computador dormindo:** `powerMonitor` avisa. Mande `parada: true` e, na volta, `parada: false`.
 - **Leveza:** em repouso, a barrinha desenha 12 a 30 vezes por segundo. A meta é ficar abaixo de 2% da placa de vídeo e do processador. Meça no Gerenciador de Tarefas.
 - **Dias ligado:** o desenho já está preparado para isso. Deixe uma noite inteira rodando e confira a memória de manhã.
@@ -92,25 +94,39 @@ Um arquivo em `app.getPath('userData')`: `tema`, `lugar`, `abreComWindows`, `por
 
 Para montar, rode `npm run instalador`. Leva uns 3 minutos, e o arquivo sai em `dist/`.
 
-Ele instala só para a pessoa, sem pedir senha de administrador, e abre o Farol no fim. A configuração está em `package.json`, em `build`. O que não é óbvio nela:
+Ele instala só para a pessoa, sem pedir senha de administrador, e abre o Camarote no fim. A configuração está em `package.json`, em `build`. O que não é óbvio nela:
 
 - `electronDist` usa o Electron que já está em `node_modules`, sem baixar outro.
 - `author` é o nome da empresa que o Windows mostra. Sem ele, apareceria "GitHub, Inc.", que vem do Electron.
 - `deleteAppDataOnUninstall` apaga também as escolhas da pessoa ao desinstalar. Uma versão nova por cima não apaga.
-- `packElevateHelper` e `differentialPackage` ficam desligados: servem a um atualizador automático, que o Farol não tem.
+- `packElevateHelper` e `differentialPackage` ficam desligados: servem ao atualizador do electron-builder, que o Camarote não usa.
 
 `programa/instalador.nsh` cuida de duas coisas:
 
-- **Ao instalar,** apaga uma cópia de 105 MB do próprio instalador, que o electron-builder deixa em `%LOCALAPPDATA%` para o atualizador.
+- **Ao instalar,** apaga uma cópia de 105 MB do próprio instalador, que o electron-builder deixa em `%LOCALAPPDATA%` para o atualizador dele.
 - **Ao desinstalar,** roda o programa com `--desconectar`, antes de apagar os arquivos. Ele tira os avisos de `settings.json`, sai da lista de abrir com o Windows e fecha, sem abrir janela. Numa versão nova por cima isso não roda, e a pessoa continua conectada.
 
-Para testar uma mudança sem instalar, saia do Farol pelo painel e rode `npm start`. Com ele aberto, o `npm start` só mostra o painel do que já está rodando.
+Para testar uma mudança sem instalar, saia do Camarote pelo painel e rode `npm start`. Com ele aberto, o `npm start` só mostra o painel do que já está rodando.
 
 O instalador não tem assinatura digital, que é paga. Por isso o Windows mostra um aviso azul na primeira vez, e o Controle Inteligente de Aplicativos, quando ligado, não deixa abrir. O `README.md` explica os dois.
 
+## A atualização
+
+Fica em `programa/atualizacao.js` e só vale para o programa instalado.
+
+- Ao abrir e a cada hora, pergunta ao GitHub qual é a última versão. Sem internet, fica para a próxima.
+- Só oferece uma versão maior que a instalada, com um `.exe` e com a soma SHA-256 que o próprio GitHub calcula.
+- Baixa numa pasta temporária só dele, vazia, e compara a soma. Se não bater, apaga e avisa.
+- Abre o instalador com `--updated /S --force-run`: sem janela, e com o Camarote abrindo no fim. Assim o aviso azul do Windows não aparece.
+- Ao abrir, a versão nova apaga o instalador baixado.
+
+**Para lançar uma versão:** suba `version` em `package.json`, monte o instalador e publique em Releases com o nome `v` mais o número, com o instalador junto. Em até uma hora, quem está com o Camarote aberto recebe o aviso. Rascunho e pré-lançamento não avisam ninguém.
+
+Quem controla a conta do GitHub manda programa para todos que usam o Camarote. Ela precisa de verificação em duas etapas.
+
 ## O GitHub
 
-- Nome: `farol-widget`.
+- Nome: `camarote-agentes-ia`. O programa se chama só Camarote.
 - Descrição: "Um widget animado que mostra no topo da tela o que o Claude Code está fazendo".
 - Assuntos: `claude-code`, `widget`, `windows`, `electron`, `desktop-widget`, `webgl`.
 - Imagem de compartilhamento: `github/capa.jpg`, em Settings, Social preview.

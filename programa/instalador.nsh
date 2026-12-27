@@ -1,4 +1,4 @@
-; o instalador guarda uma cópia dele mesmo, de 105 MB, para um atualizador que o Farol não tem. Ninguém a apagaria
+; o instalador guarda uma cópia dele mesmo, de 105 MB, para o atualizador do electron-builder, que o Camarote não usa. Ninguém a apagaria
 !macro customInstall
   RMDir /r "$LOCALAPPDATA\${APP_FILENAME}-updater"
 !macroend
