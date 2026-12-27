@@ -1,0 +1,223 @@
+// Farol Widget: o programa. Abre a barrinha no topo da tela, põe o ícone na barra de tarefas, abre o painel por ele,
+// guarda o que a pessoa escolheu e faz a ligação com o Claude.
+const { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, powerMonitor, screen, shell, Tray } = require('electron');
+const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const { Escolhas } = require('./escolhas.js');
+const { Estado } = require('./estado.js');
+const { espia, limiteAcabou } = require('./conversa.js');
+const { abreServidor } = require('./servidor.js');
+const { Configuracao } = require('./configuracao.js');
+const { Olheiro } = require('./olheiro.js');
+const { quadros, ondeAbre } = require('./bandeja.js');
+
+const daqui = (...p) => path.join(__dirname, ...p);
+const seguro = { preload: daqui('preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true };
+let escolhas, barra, bandeja, painel;
+
+// ---------- o que as janelas mostram ----------
+const estado = new Estado({ aoMudar: atualiza, espia, limiteAcabou });
+const olheiro = new Olheiro({ aoMudar: () => { if (olheiro.aberto === false) estado.claudeFechou(); estado.tique(); atualiza(); } });
+const ligacao = { conectado: false, conectando: false, problema: '' };
+
+// com a tela bloqueada ou o computador dormindo, ninguém está vendo: o desenho para
+const descanso = new Set();
+for (const [comeca, acaba] of [['lock-screen', 'unlock-screen'], ['suspend', 'resume']]) {
+  powerMonitor.on(comeca, () => { descanso.add(comeca); manda(); });
+  powerMonitor.on(acaba, () => { descanso.delete(comeca); manda(); });
+}
+
+// com o Claude na frente, a barrinha não chama: a pessoa já está lá
+const dados = () => ({ ...estado.dados(), ...(olheiro.naFrente && { pedidos: [] }), ...ligacao, claudeAberto: olheiro.aberto, parada: descanso.size > 0, tema: escolhas.tema, abreComWindows: escolhas.abreComWindows });
+function atualiza() {
+  if (olheiro.naFrente) estado.vistos();
+  if (JSON.stringify(estado.limites) !== JSON.stringify(escolhas.limites)) escolhas.guarda({ limites: estado.limites });
+  manda();
+}
+// a janela que está fechando ainda aparece na lista por um instante, já sem conteúdo
+function manda() { const d = dados(); BrowserWindow.getAllWindows().forEach((j) => { if (!j.webContents.isDestroyed()) j.webContents.send('dados', d); }); }
+
+// ---------- a ligação com o Claude ----------
+const configuracao = new Configuracao();
+let porta;
+// a porta e o segredo são sorteados na primeira vez. Se a porta estiver ocupada, sorteia outra, e os avisos acompanham
+async function abrePorta() {
+  const segredo = escolhas.segredo || randomBytes(24).toString('hex'), tenta = (porta) => abreServidor({ porta, segredo, estado });
+  const s = await tenta(escolhas.porta).catch(() => tenta(0));
+  if (s.porta !== escolhas.porta) escolhas.guarda({ porta: s.porta, segredo });
+  return { porta: s.porta, segredo };
+}
+async function conecta() {
+  Object.assign(ligacao, { conectando: true, problema: '' });
+  manda();
+  const problema = await porta.then((p) => configuracao.liga(p), () => 'Não consegui abrir a ligação com o Claude. Saia do Farol, abra de novo e tente outra vez.');
+  Object.assign(ligacao, { conectado: !problema, conectando: false, problema });
+  if (!problema) abreComWindows();
+  manda();
+}
+function desconecta() {
+  const problema = configuracao.desliga();
+  Object.assign(ligacao, { conectado: configuracao.ligada(), problema });
+  abreComWindows();
+  estado.claudeFechou();
+  manda();
+}
+
+// só o programa instalado entra na lista do Windows, e só enquanto está conectado. Quem o desligou pelas configurações do próprio Windows
+// continua na lista, e a escolha dela fica
+const NO_INICIO = '--com-o-windows';
+function abreComWindows() {
+  const quer = escolhas.abreComWindows && ligacao.conectado;
+  if (app.isPackaged && app.getLoginItemSettings({ args: [NO_INICIO] }).openAtLogin !== quer) app.setLoginItemSettings({ openAtLogin: quer, args: [NO_INICIO] });
+}
+
+// ---------- a barrinha ----------
+// a janela tem a largura da tela e 600 de altura, quase tudo transparente: a luz do alerta usa esse espaço
+const noTopo = () => { const { x, y, width } = screen.getPrimaryDisplay().bounds; return { x, y, width, height: 600 }; };
+
+function abreBarra() {
+  barra = new BrowserWindow({
+    ...noTopo(), transparent: true, frame: false, hasShadow: false,
+    resizable: false, movable: false, focusable: false, skipTaskbar: true, show: false,
+    webPreferences: { ...seguro, backgroundThrottling: false }
+  });
+  barra.setAlwaysOnTop(true, 'screen-saver');
+  barra.setIgnoreMouseEvents(true, { forward: true });
+  barra.loadFile(daqui('..', 'visual', 'barra.html'));
+  barra.once('ready-to-show', () => barra.showInactive());
+  for (const mudou of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(mudou, () => barra.setBounds(noTopo()));
+  const vigia = setInterval(confereMouse, 125);
+  barra.once('closed', () => clearInterval(vigia));
+}
+
+// com um programa de administrador na frente, o Windows para de contar à janela onde está o mouse.
+// Por isso o programa também olha, e avisa a barrinha quando ela está com a posição errada
+let mouseFora = false;
+function confereMouse() {
+  const m = screen.getCursorScreenPoint(), j = barra.getBounds(), x = m.x - j.x, y = m.y - j.y;
+  const dentro = x >= 0 && y >= 0 && x < j.width && y < j.height;
+  if (!dentro && mouseFora) return;
+  mouseFora = !dentro;
+  const onde = dentro ? [x, y] : [-1, -1];
+  barra.webContents.executeJavaScript(`{ const b = window.barra; if (b && b.mouse && !(Math.abs(b.mx - ${onde[0]}) <= 1 && Math.abs(b.my - ${onde[1]}) <= 1)) b.mouse(${onde}); }`).catch(() => {});
+}
+
+// ---------- o ícone da barra de tarefas ----------
+let mostra = { sinal: 'dormindo', tema: 'mar', frase: 'Farol Widget' }, giro, passo = 0;
+const imagens = new Map();
+// cada desenho é lido uma vez só. "escuro" e "claro" são as cores da barra de tarefas
+function desenho(nome) {
+  const arquivo = daqui('..', 'icones', 'bandeja', nativeTheme.shouldUseDarkColorsForSystemIntegratedUI ? 'escuro' : 'claro', mostra.tema, nome + '.ico');
+  if (!imagens.has(arquivo)) imagens.set(arquivo, nativeImage.createFromPath(arquivo));
+  return imagens.get(arquivo);
+}
+function pintaIcone() {
+  const { ms, nomes } = quadros(mostra.sinal), troca = () => bandeja.setImage(desenho(nomes[passo++ % nomes.length]));
+  clearInterval(giro);
+  troca();
+  if (ms) giro = setInterval(troca, ms);
+  bandeja.setToolTip(mostra.frase);
+}
+function poeIcone() {
+  mostra.tema = escolhas.tema;
+  bandeja = new Tray(desenho(mostra.sinal));
+  pintaIcone();
+  nativeTheme.on('updated', pintaIcone);
+  // clicar no ícone com o painel aberto tira o foco dele antes: ele fecha, e este mesmo clique o abriria de novo.
+  // Meio segundo cobre também quem segura o botão um pouco mais
+  bandeja.on('click', () => { if (aberto) fechaPainel(); else if (Date.now() - fechouEm > 500) abrePainel(); });
+  // no clique duplo, o segundo clique também tira o foco do painel: ele volta
+  bandeja.on('double-click', abrePainel);
+}
+
+// ---------- o painel ----------
+// ao fechar, ele só se esconde, e sai da memória um minuto depois. Fechar de vez com um tema ainda em preparo congela
+// a barrinha por vários segundos, e é logo que o programa começa que a pessoa mais abre e fecha o painel
+let aberto = false, pronto = false, fechouEm = 0, altura, icone, despedida;
+function abrePainel() {
+  clearTimeout(despedida);
+  aberto = true;
+  // alguém pode ter tirado os avisos da configuração por fora
+  if (ligacao.conectado && !configuracao.ligada()) { ligacao.conectado = false; manda(); }
+  // só ao abrir: com o ícone na caixinha da setinha, o Windows muda a resposta quando ela fecha, e o painel pularia
+  icone = bandeja.getBounds();
+  if (painel) return poePainel();
+  pronto = false;
+  painel = new BrowserWindow({ width: 372, height: 300, transparent: true, frame: false, resizable: false, skipTaskbar: true, show: false, webPreferences: seguro });
+  painel.loadFile(daqui('..', 'visual', 'painel.html'));
+  painel.on('blur', fechaPainel);
+  // o desenho só ouve o Esc com algum botão em foco, e ao abrir nenhum está
+  painel.webContents.on('before-input-event', (_e, tecla) => { if (tecla.type === 'keyDown' && tecla.key === 'Escape') fechaPainel(); });
+  painel.once('closed', () => { painel = null; aberto = false; });
+}
+// a altura é ele quem diz, e muda conforme o que mostra
+function poePainel() {
+  if (!aberto || !pronto) return;
+  painel.setBounds(ondeAbre(icone, screen.getDisplayNearestPoint(icone).workArea, 372, altura));
+  // por cima de tudo, senão a caixinha da setinha cobre um pedaço dele
+  painel.setAlwaysOnTop(true);
+  painel.show();
+}
+function fechaPainel() {
+  if (!aberto) return;
+  aberto = false;
+  fechouEm = Date.now();
+  // fechado com o Esc, ele ainda está com o teclado. Fora de cima de tudo, o próximo da fila é o programa de antes
+  if (painel.isFocused()) { painel.setAlwaysOnTop(false); painel.blur(); }
+  painel.hide();
+  despedida = setTimeout(() => painel?.destroy(), 60000);
+}
+
+// ---------- o que as janelas pedem ----------
+ipcMain.on('acao', (evento, a) => {
+  if (a.tipo === 'pronta') {
+    evento.sender.send('dados', { ...dados(), lugar: escolhas.lugar });
+    // o painel só aparece depois de se arrumar com esses dados, senão pisca "Falta conectar" antes
+    if (a.janela === 'painel') evento.sender.executeJavaScript('0').then(() => { pronto = true; poePainel(); }).catch(() => {});
+  }
+  else if (a.tipo === 'mouse') { if (a.sobre) barra.setIgnoreMouseEvents(false); else barra.setIgnoreMouseEvents(true, { forward: true }); }
+  else if (a.tipo === 'situacao') { mostra = a; pintaIcone(); }
+  else if (a.tipo === 'lugar' || a.tipo === 'tema' || a.tipo === 'abreComWindows') {
+    if (!escolhas.guarda({ [a.tipo]: a.valor })) console.error('Não deu para guardar as escolhas em ' + escolhas.arquivo);
+    if (a.tipo === 'abreComWindows') abreComWindows();
+    if (a.tipo !== 'lugar') manda();
+  }
+  else if (a.tipo === 'painel') abrePainel();
+  else if (a.tipo === 'alturaPainel') { altura = a.valor; poePainel(); }
+  else if (a.tipo === 'fecharPainel') fechaPainel();
+  else if (a.tipo === 'sair') app.quit();
+  else if (a.tipo === 'conectar') conecta();
+  else if (a.tipo === 'desconectar') desconecta();
+  else if (!estado.acao(a) && (a.tipo === 'abrir' || a.tipo === 'abrirClaude')) {
+    // sem o número da conversa, como no terminal, abre só o aplicativo
+    const conversa = estado.sessoes.get(a.sessao)?.conversa;
+    shell.openExternal('claude://' + (conversa ? 'claude.ai/epitaxy/' + conversa : ''));
+  }
+});
+
+// é assim que o desinstalador chama, antes de apagar os arquivos: tira o que pusemos fora da nossa pasta e fecha, sem abrir janela
+if (process.argv.includes('--desconectar')) {
+  configuracao.desliga();
+  app.setLoginItemSettings({ openAtLogin: false });
+  app.exit();
+}
+// um só por vez: abrir de novo mostra o painel do que já está aberto. Quando é o Windows que abre de novo, não: ao ligar o computador
+// ele demora até meio minuto, e a pessoa pode ter aberto pelo atalho antes
+else if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on('second-instance', (_e, args) => { if (!args.includes(NO_INICIO)) abrePainel(); });
+  app.whenReady().then(() => {
+    escolhas = new Escolhas(path.join(app.getPath('userData'), 'escolhas.json'));
+    estado.limites = escolhas.limites;
+    abreBarra();
+    poeIcone();
+    porta = abrePorta();
+    porta.catch(() => {}); // quem conta à pessoa é o conecta
+    setInterval(() => olheiro.olha(), 200);
+    setInterval(() => estado.tique(), 1000);
+    // já estava conectado: confere se os avisos batem com a porta e com esta versão do programa
+    if (configuracao.ligada()) conecta();
+    // na primeira vez, o painel abre sozinho e pede para conectar
+    if (escolhas.primeiraVez) abrePainel();
+  });
+}

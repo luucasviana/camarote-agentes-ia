@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.env*
+.claude/settings.local.json
+
+# a página de demonstração mostra nomes de projetos reais
+referencia/
+COMECE-AQUI.md

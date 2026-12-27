@@ -1,0 +1,56 @@
+{
+  "name": "farol-widget",
+  "productName": "Farol Widget",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Um widget animado que mostra no topo da tela o que o Claude Code está fazendo",
+  "author": "Farol Widget",
+  "main": "programa/principal.js",
+  "scripts": {
+    "start": "electron .",
+    "instalador": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "koffi": "3.5.1"
+  },
+  "build": {
+    "appId": "com.farolwidget.app",
+    "productName": "Farol Widget",
+    "files": [
+      "programa/**",
+      "visual/**",
+      "icones/**",
+      "!programa/testes.js",
+      "!programa/instalador.nsh",
+      "!visual/bancada.html"
+    ],
+    "electronDist": "node_modules/electron/dist",
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "icon": "icones/farol-widget.ico",
+      "artifactName": "Farol-Widget-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "shortcutName": "Farol Widget",
+      "language": "1046",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "deleteAppDataOnUninstall": true,
+      "include": "programa/instalador.nsh",
+      "packElevateHelper": false,
+      "differentialPackage": false
+    }
+  }
+}
