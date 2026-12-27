@@ -157,6 +157,10 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 - **Quem tem o Farol Widget 0.1.0 desinstala antes de instalar o Camarote.** Ele não procura versões novas, e, sem desinstalar, ficam duas barrinhas.
 - `visual/js/arte.js` e `visual/js/desenhos.js` são gerados e não foram editados: o nome antigo continua na primeira linha de cada um.
 
+**Dois textos da barrinha (0.2.1, 27/12/2026)**
+
+- Com o ok do dono, `visual/camarote.css` mudou em dois pontos. No Mar e no Campo, "Segure para permitir" ficava 3 pontos fora do meio do botão. Na barrinha fechada, a perna de letras como "j" e "g" saía cortada.
+
 ## Como ficou o computador
 
 No fim da etapa 3, o `settings.json` voltou a ser o original, conferido byte a byte com a cópia feita antes.

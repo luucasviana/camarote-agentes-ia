@@ -25,7 +25,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .mini.some{opacity:0;pointer-events:none}
 .levando,.levando .ilha,.levando .ilha *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 .mini span{flex:none;white-space:nowrap}
-.m1{max-width:250px;overflow:hidden;text-overflow:ellipsis}
+.m1{max-width:250px;padding-block:4px;margin-block:-4px;overflow:hidden;text-overflow:ellipsis}
 .ilha :focus-visible{outline-offset:-3px}
 .carta{position:absolute;top:118px;left:50%;width:var(--cw,408px);margin-left:calc(var(--cw,408px)/-2);padding:13px 20px 20px;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .16s,transform .3s,visibility .16s}
 .carta.ab{opacity:1;visibility:visible;transform:none;transition:opacity .32s .10s,transform .5s .06s cubic-bezier(.2,.9,.25,1),visibility 0s}
@@ -56,7 +56,7 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .pilha{display:grid;gap:7px}
 .pilha .bt{height:40px;padding:0 14px;text-align:left}
 .bt.sozinho{width:100%;margin-top:15px}
-.segura{--p:0;position:relative;flex:1;padding:0 12px;overflow:hidden;border:1px solid var(--sgb);background:var(--sgf);color:var(--sgt);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .15s}
+.segura{--p:0;position:relative;flex:1;padding:0 6px;overflow:hidden;border:1px solid var(--sgb);background:var(--sgf);color:var(--sgt);touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .15s}
 .segura:hover{background:var(--sgh)}
 .segura.ap{transform:scale(.985)}
 .segura .cheio{position:absolute;inset:0;display:grid;place-items:center;background:var(--segc,#ffdc94);color:var(--tinta);clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
