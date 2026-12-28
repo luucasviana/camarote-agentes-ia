@@ -72,6 +72,14 @@ function pecas(R, tema) {
   return A;
 }
 const MAR = { x: -0.72, y: -0.104, w: 1.8416, h: 1.0648 };
+// com a barrinha embaixo, a luz do alerta sobe em vez de descer. "uVira" vai de 1, em cima, a -1, embaixo.
+// desenhos.js é gerado e não se edita: a troca é feita aqui, na hora de entregar o texto à placa de vídeo
+const VIRA = [
+  ['uniform vec2 uRes;', 'uniform vec2 uRes;uniform float uVira;'],
+  ['vec2(cc,-.055-.05*ss)', 'vec2(cc,(-.055-.05*ss)*uVira)'],
+  ['s.y<uFim)', '(s.y<uFim||uVira<1.))'],
+  ['smoothstep(uFim,uFim*.42,s.y)', 'mix(smoothstep(0.,uFim*.58,s.y),smoothstep(uFim,uFim*.42,s.y),uVira*.5+.5)']
+];
 // a placa de vídeo prepara cada tema em segundo plano; só depois ele aparece
 function prepara(R, tema) {
   if (R.temas[tema]) return;
@@ -80,7 +88,7 @@ function prepara(R, tema) {
   if (tema === 'campo') R.bichos = new Bichos(gl, CAPIVARA, PELO_V, PELO_F); else if (tema === 'mar') R.velas = new Veleiros(gl, VELA_V, VELA_F);
   const faz = (tipo, texto) => { const s = gl.createShader(tipo); gl.shaderSource(s, texto); gl.compileShader(s); gl.attachShader(pr, s); };
   faz(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}');
-  faz(gl.FRAGMENT_SHADER, DESENHO[tema]);
+  faz(gl.FRAGMENT_SHADER, VIRA.reduce((texto, [de, para]) => texto.replace(de, para), DESENHO[tema]));
   gl.bindAttribLocation(pr, 0, 'a');
   gl.linkProgram(pr);
   R.temas[tema] = { pr, ok: false, erro: false, u: (n) => (n in onde ? onde[n] : (onde[n] = gl.getUniformLocation(pr, n))) };
@@ -108,7 +116,7 @@ function pinta(R, tema, e, vw, vh, recorte, junta) {
   if (recorte) { const [x, y, w, h] = recorte.map((v) => v * e.dpr); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.floor(x), Math.floor(vh - y - h), Math.ceil(w), Math.ceil(h)); }
   const [z, m, h, s, a, b] = ceuDe(tema, e.uso, e.noite);
   gl.uniform2f(u('uRes'), vw, vh);
-  um('uDpr', e.dpr); um('uT', e.t); um('uRad', e.raio); um('uExp', e.exp); um('uNoite', e.noite); um('uLua', e.lua);
+  um('uDpr', e.dpr); um('uVira', e.vira || 1); um('uT', e.t); um('uRad', e.raio); um('uExp', e.exp); um('uNoite', e.noite); um('uLua', e.lua);
   um('uCorte', e.corte); um('uScrim', e.scrim); um('uScrimD', e.scrimd); um('uScrimF', e.scrimf); um('uTopo', e.topo || 0); um('uVaza', e.vaza); um('uFeixe', e.feixe); um('uAng', e.ang);
   um('uSolV', e.solv); um('uTarde', Math.max(0, Math.min(1, (e.uso - 0.15) / 0.7))); um('uCasa', e.casa); um('uGrao', e.grao); um('uBorda', e.borda); um('uRaio', e.raios);
   gl.uniform4fv(u('uIsl'), e.ilha); gl.uniform3fv(u('uCam'), e.cam); gl.uniform3fv(u('uSol'), e.sol); gl.uniform4fv(u('uLamp'), e.lamp);
@@ -821,12 +829,12 @@ Object.assign(Cena.prototype, {
     return { aneis: A, jeito: P, volta: [x.qual, suave(x.volta)], luz: [x.luz, de + (ate - de) * (v * 1.3 - 0.15), v < 1.2 ? x.forca * Math.sin(Math.PI * Math.min(1, v / 1.2)) : 0, 0] };
   },
   // a barrinha: fechada é o eixo; aberta, o eixo vira o rolo de onde o cartão desce
-  eixoDaBarra(p, cx, w, h) {
-    const m = this.m, a = Math.max(0, Math.min(1, (h - 38) / Math.max(60, (this.aberta ? this.g.h : 300) - 38))), R = 19 + 6 * a, y = 5 + R, E = cx - w / 2, D = cx + w / 2;
+  eixoDaBarra(p, cx, topo, w, h) {
+    const m = this.m, a = Math.max(0, Math.min(1, (h - 38) / Math.max(60, (this.aberta ? this.g.h : 300) - 38))), R = 19 + 6 * a, y = topo + R, E = cx - w / 2, D = cx + w / 2;
     const larg = R * 0.52, vao = R * 0.13, fim = D - m.dir, ini = fim - this.grupo(larg, vao), l0 = E + 21, l1 = D - 21, x = this.x;
     return {
       ...this.pecaEixo(ini, larg, vao, R, 2 * Math.PI * a, E, D), cena: 0, dpr: this.dpr, t: this.t % 60, amostras: this.dpr > 1.4 ? 6 : 8, grao: 0.008, corte: 1e5, fim: 1e5,
-      eixo: [E + R, D - R, y, R], conf: [43 + 7 * a, DENTES.barra, 1, 2 * Math.PI * a], regua: [l0, l1], linha: [l0, l1, l0 + (l1 - l0) * p.uso, x.linha * (p.uso > 0.995 ? 0 : 1)], cai: [cx + w * 0.12, w * 0.62], folha: [E + 9, D - 9, 5 + h, a]
+      eixo: [E + R, D - R, y, R], conf: [43 + 7 * a, DENTES.barra, 1, 2 * Math.PI * a], regua: [l0, l1], linha: [l0, l1, l0 + (l1 - l0) * p.uso, x.linha * (p.uso > 0.995 ? 0 : 1)], cai: [cx + w * 0.12, w * 0.62], folha: [E + 9, D - 9, topo + h, a]
     };
   },
   // a opção Motor no painel

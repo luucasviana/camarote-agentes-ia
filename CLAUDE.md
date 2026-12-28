@@ -1,6 +1,6 @@
 # Camarote
 
-Um programa para Windows que mostra no topo da tela o que o Claude Code está fazendo e chama a pessoa quando ele precisa dela. O desenho está pronto e aprovado. O programa também está pronto, em `programa/`, com instalador, e publicado em https://github.com/luucasviana/camarote-agentes-ia.
+Um programa para Windows que mostra, numa barrinha na tela, o que o Claude Code está fazendo e chama a pessoa quando ele precisa dela. O desenho está pronto e aprovado. O programa também está pronto, em `programa/`, com instalador, e publicado em https://github.com/luucasviana/camarote-agentes-ia.
 
 ## Antes de começar
 
@@ -20,7 +20,8 @@ Para ver tudo funcionando com dados de mentira, abra `visual/bancada.html`.
 - As regras da ligação estão em `programa/estado.js`, `servidor.js` e `avisos.js`. Se mudar algo nelas, rode `node programa/testes.js`.
 - `visual/js/desenhos.js` e `visual/js/arte.js` foram gerados. Não edite.
 - São três temas: Mar, Campo e Motor. A escolha fica no painel do ícone da barra de tarefas.
-- A pessoa arrasta a barrinha para os lados, e ela fica onde foi solta.
+- A pessoa arrasta a barrinha para qualquer monitor, em cima ou embaixo, e ela fica onde foi solta.
+- A barrinha só não chama pela conversa que a pessoa está vendo no Claude, no mesmo monitor que ela. Na dúvida, chama.
 - Os textos que a pessoa vê são em português do Brasil, simples e com acentos. As frases ficam em `visual/js/textos.js`.
 
 ## Como falar com o dono do projeto

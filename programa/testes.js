@@ -5,8 +5,8 @@ const { abreServidor } = require('./servidor.js');
 const { Escolhas } = require('./escolhas.js');
 const { Configuracao } = require('./configuracao.js');
 const { Olheiro } = require('./olheiro.js');
-const { quadros, ondeAbre } = require('./bandeja.js');
-const { espia, limiteAcabou } = require('./conversa.js');
+const { quadros, ondeAbre, ondeFica } = require('./bandeja.js');
+const { espia, limiteAcabou, comoChama } = require('./conversa.js');
 const { novidade, baixa } = require('./atualizacao.js');
 const assert = require('node:assert'), http = require('node:http'), fs = require('node:fs'), os = require('node:os'), path = require('node:path');
 
@@ -76,10 +76,37 @@ ok('nome do projeto, com o Claude trabalhando numa pasta de dentro', () => {
   assert.equal(aviso(e, 'C:\\outra', 'C--Users-ana-Loja'), 'Loja', 'e não erra de novo');
 });
 
-ok('com a pessoa no Claude, o que terminou já foi visto', () => {
-  const e = E(); e.evento(ev('UserPromptSubmit')); e.evento(ev('Stop')); e.evento(ev('UserPromptSubmit', { session_id: 's2' }));
-  e.vistos();
-  assert.deepEqual(e.dados().sessoes.map((s) => s.estado), ['parada', 'trabalhando']);
+// a conversa que a pessoa está vendo no Claude é achada pelo nome, e só ela fica quieta
+const chamadas = (nomes) => { const e = new Estado({ agora: () => t, comoChama: (arquivo) => nomes[arquivo] || '' }); for (const id of Object.keys(nomes)) { e.evento(ev('UserPromptSubmit', { session_id: id, transcript_path: id })); e.evento(ev('Stop', { session_id: id, transcript_path: id })); } return e; };
+ok('o que terminou só é visto na conversa que a pessoa abriu', () => {
+  const e = chamadas({ a: 'Loja virtual', x: 'Blog novo' });
+  e.viu(e.comNome('Loja virtual'));
+  assert.deepEqual(e.dados().sessoes.map((s) => s.estado), ['parada', 'terminou']);
+  e.viu(e.comNome('')); e.viu(e.comNome('Outra conversa')); e.viu(null);
+  assert.equal(e.dados().sessoes[1].estado, 'terminou', 'sem saber qual é, nada muda');
+});
+
+ok('a conversa aberta: na dúvida, nenhuma', () => {
+  assert.equal(chamadas({ a: 'Loja', x: 'Blog' }).comNome('Blog'), 'x');
+  assert.equal(chamadas({ a: 'Loja', x: 'Loja' }).comNome('Loja'), null, 'duas com o mesmo nome');
+  assert.equal(chamadas({ a: '', x: '' }).comNome(''), null, 'sem nome');
+});
+
+ok('a conversa mudou de nome com um aviso esperando', () => {
+  const nomes = { a: 'Nova conversa' }, e = chamadas(nomes);
+  nomes.a = 'Arrumar o login'; assert.equal(e.comNome('Arrumar o login'), null);
+  e.tique(); assert.equal(e.comNome('Arrumar o login'), 'a');
+  nomes.a = ''; e.tique(); assert.equal(e.comNome('Arrumar o login'), 'a', 'sem achar o nome, vale o último');
+});
+
+ok('o nome da conversa sai do fim do arquivo dela', () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), 'camarote-')), a = path.join(pasta, 'x.jsonl'), linha = (nome) => JSON.stringify({ type: 'custom-title', customTitle: nome, sessionId: 's' }) + '\n';
+  try {
+    assert.equal(comoChama(a), '', 'ainda sem arquivo'); assert.equal(comoChama(undefined), '');
+    fs.writeFileSync(a, linha('Antiga') + JSON.stringify({ type: 'user', message: linha('"mentira"') }) + '\n' + linha('Loja "nova" \\ água') + JSON.stringify({ type: 'user', message: 'o texto cita ' + linha('Outra') }) + '\n');
+    assert.equal(comoChama(a), 'Loja "nova" \\ água', 'vale o último anotado, e não o que alguém escreveu na conversa');
+    fs.appendFileSync(a, 'x'.repeat(70000)); assert.equal(comoChama(a), '', 'só lê o fim');
+  } finally { fs.rmSync(pasta, { recursive: true }); }
 });
 
 ok('duas sessões na mesma pasta',()=>{const e=E();
@@ -231,6 +258,14 @@ ok('escolhas: valor impossível não troca o que já estava guardado', () => {
   assert.equal(new Escolhas(arquivo).lugar, -0.3125);
 });
 
+ok('escolhas: em que monitor e em que beira a barrinha ficou', () => {
+  const a = path.join(pasta, 'beira.json'), le = () => { const e = new Escolhas(a); return [e.borda, e.tela]; };
+  assert.deepEqual(le(), ['cima', 0], 'no começo, em cima no monitor principal');
+  new Escolhas(a).guarda({ borda: 'baixo', tela: 2528732444 }); assert.deepEqual(le(), ['baixo', 2528732444]);
+  for (const [borda, tela] of [['meio', '2'], [null, NaN], [undefined, 1.5]]) new Escolhas(a).guarda({ borda, tela });
+  assert.deepEqual(le(), ['baixo', 2528732444], 'valor impossível não troca o que já estava');
+});
+
 ok('escolhas: arquivo estragado começa do zero, sem travar', () => {
   for (const ruim of ['', '{"lugar":0.2', 'null', '[]', '7', '{"lugar":"esquerda"}', '{"lugar":7}', '{"lugar":null}']) {
     fs.writeFileSync(arquivo, ruim);
@@ -336,19 +371,44 @@ ok('configuração: respeita a pasta que a pessoa escolheu para o Claude', () =>
 
 // quem olha a janela da frente
 const olha = (windows) => { let t = 0; const o = new Olheiro({ windows, agora: () => t, aoMudar: () => { o.vezes = (o.vezes || 0) + 1; } }); return Object.assign(o, { passa: (ms) => { for (let i = 0; i < ms; i += 200) { t += 200; o.olha(); } } }); };
-ok('olheiro: entrar no Claude vale na hora; sair, só depois de um instante', () => {
-  let frente = false; const o = olha({ naFrente: () => frente, aberto: () => true });
-  o.passa(400); assert.equal(o.naFrente, false);
-  frente = true; o.passa(200); assert.equal(o.naFrente, true);
-  frente = false; o.passa(600); frente = true; o.passa(200); frente = false; o.passa(600); assert.equal(o.naFrente, true, 'numa troca rápida, nada muda');
-  o.passa(400); assert.equal(o.naFrente, false);
+const claude = (titulo, aqui = true) => ({ titulo, aqui });
+ok('olheiro: entrar numa conversa vale na hora; sair, só depois de um instante', () => {
+  let frente = null; const o = olha({ naFrente: () => frente, aberto: () => true }), ve = () => [o.conversa, o.aqui];
+  o.passa(400); assert.deepEqual(ve(), ['', false]);
+  frente = claude('Loja virtual — Claude'); o.passa(200); assert.deepEqual(ve(), ['Loja virtual', true]);
+  frente = null; o.passa(600); frente = claude('Loja virtual — Claude'); o.passa(200); frente = null; o.passa(600); assert.deepEqual(ve(), ['Loja virtual', true], 'numa troca rápida, nada muda');
+  o.passa(400); assert.deepEqual(ve(), ['', false]);
+});
+
+ok('olheiro: trocar de conversa dentro do Claude', () => {
+  let frente = claude('Loja — Claude'); const o = olha({ naFrente: () => frente, aberto: () => true });
+  o.passa(400); const vezes = o.vezes; frente = claude('Blog — Claude — Claude'); o.passa(200); assert.deepEqual([o.conversa, o.vezes], ['Blog — Claude', vezes + 1]);
+  // a tela inicial não é uma conversa. No meio de uma troca, ela pode aparecer por um instante
+  frente = claude('Claude'); o.passa(600); assert.equal(o.conversa, 'Blog — Claude'); o.passa(400); assert.equal(o.conversa, '');
+});
+
+ok('olheiro: sabe se o Claude está no mesmo monitor que a barrinha', () => {
+  let frente = claude('Loja — Claude', false); const o = olha({ naFrente: () => frente, aberto: () => true });
+  o.passa(200); assert.deepEqual([o.conversa, o.aqui], ['Loja', false]);
+  const vezes = o.vezes; frente = claude('Loja — Claude'); o.passa(400); assert.deepEqual([o.aqui, o.vezes], [true, vezes + 1], 'a barrinha mudou de monitor');
 });
 
 ok('olheiro: percebe o Claude abrir e fechar, e só avisa quando algo muda', () => {
-  let aberto = true; const o = olha({ naFrente: () => false, aberto: () => aberto });
+  let aberto = true; const o = olha({ naFrente: () => null, aberto: () => aberto });
   o.passa(12000); assert.deepEqual([o.aberto, o.vezes], [true, 1]);
   aberto = false; o.passa(6000); assert.deepEqual([o.aberto, o.vezes], [false, 2]);
   aberto = true; o.passa(6000); assert.deepEqual([o.aberto, o.vezes], [true, 3]);
+});
+
+// onde a janela da barrinha fica
+ok('janela da barrinha: em cima, 600 de altura; embaixo ou arrastando, até a barra de tarefas', () => {
+  const tela = (x, y, width, height, barra = 48) => ({ bounds: { x, y, width, height }, workArea: { x, y, width, height: height - barra } });
+  assert.deepEqual(ondeFica(tela(0, 0, 1920, 1080), false), { x: 0, y: 0, width: 1920, height: 600 });
+  assert.deepEqual(ondeFica(tela(0, 0, 1920, 1080), true), { x: 0, y: 0, width: 1920, height: 1032 });
+  assert.deepEqual(ondeFica(tela(-1080, -200, 1080, 1920), true), { x: -1080, y: -200, width: 1080, height: 1872 }, 'monitor em pé, à esquerda e mais alto');
+  // cobrindo a tela toda, o Windows acharia que é um jogo
+  assert.equal(ondeFica(tela(0, 0, 1920, 1080, 0), true).height, 1079, 'monitor sem barra de tarefas');
+  assert.deepEqual(ondeFica({ bounds: { x: 0, y: 0, width: 1920, height: 1080 }, workArea: { x: 0, y: 48, width: 1920, height: 1032 } }, true), { x: 0, y: 0, width: 1920, height: 1079 }, 'barra de tarefas em cima');
 });
 
 // o ícone da barra de tarefas e o lugar do painel

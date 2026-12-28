@@ -20,7 +20,7 @@ Três peças da ligação já estão escritas em `programa/`:
 | `servidor.js` | o servidorzinho que ouve o Claude Code e segura os pedidos |
 | `estado.js` | guarda sessões, pedidos e limite, e entrega os dados prontos para as janelas |
 
-Na etapa 4 entraram mais duas: `configuracao.js`, que guarda a cópia e grava o `settings.json`, e `olheiro.js`, que vê se o Claude está na frente e se está aberto. Na etapa 5 entrou `conversa.js`, que descobre se um pedido já foi decidido na tela do Claude.
+Na etapa 4 entraram mais duas: `configuracao.js`, que guarda a cópia e grava o `settings.json`, e `olheiro.js`, que vê qual conversa do Claude está na frente, em que monitor, e se ele está aberto. Na etapa 5 entrou `conversa.js`, que descobre se um pedido já foi decidido na tela do Claude e como a conversa se chama.
 
 As três primeiras passaram num teste completo, com o Claude Code de um lado e a barrinha do outro: abrir e fechar sessões, permitir, negar, responder, abrir a conversa, responder no próprio terminal e ter duas sessões na mesma pasta.
 

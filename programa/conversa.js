@@ -1,6 +1,6 @@
 // Camarote: descobre, no arquivo da conversa, o que nenhum aviso conta: que a pessoa já decidiu um pedido na tela do Claude,
-// e qual limite acabou. São detalhes internos do Claude, que podem mudar. Se mudarem, o cartão só demora mais para sair,
-// e a barrinha deixa de dizer que o limite acabou.
+// qual limite acabou e como a conversa se chama. São detalhes internos do Claude, que podem mudar. Se mudarem, o cartão só demora
+// mais para sair, a barrinha deixa de dizer que o limite acabou e chama também na conversa que já está aberta.
 const fs = require('node:fs');
 
 const tamanho = (arquivo) => { try { return fs.statSync(arquivo).size; } catch { return 0; } };
@@ -30,9 +30,10 @@ function espia(arquivo) {
 
 // os outros tipos são o limite de um modelo só: a pessoa troca de modelo e continua
 const LIMITES = { seven_day: 'semana', five_hour: 'cinco' };
+const fim = (arquivo) => novidade(arquivo, Math.max(0, tamanho(arquivo) - 65536));
 // o último limite que acabou nesta conversa, no formato de docs/2-dados.md
 function limiteAcabou(arquivo) {
-  const anotado = novidade(arquivo, Math.max(0, tamanho(arquivo) - 65536)).match(/"quotaLimits":\{[^{}]*\}/g);
+  const anotado = fim(arquivo).match(/"quotaLimits":\{[^{}]*\}/g);
   if (!anotado) return null;
   try {
     const { rateLimitType, resetsAt } = JSON.parse('{' + anotado.at(-1) + '}').quotaLimits, qual = LIMITES[rateLimitType];
@@ -40,4 +41,10 @@ function limiteAcabou(arquivo) {
   } catch { return null; }
 }
 
-module.exports = { espia, limiteAcabou };
+// o nome da conversa, o mesmo que aparece no título da janela do Claude. Ele repete a anotação de tempos em tempos: está sempre perto do fim
+function comoChama(arquivo) {
+  const anotado = fim(arquivo).match(/"customTitle":"(?:[^"\\]|\\.)*"/g);
+  try { return anotado ? JSON.parse('{' + anotado.at(-1) + '}').customTitle : ''; } catch { return ''; }
+}
+
+module.exports = { espia, limiteAcabou, comoChama };

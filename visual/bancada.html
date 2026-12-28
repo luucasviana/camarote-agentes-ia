@@ -76,7 +76,7 @@ const CASOS = {
   'Limite das 5 horas acabou': () => ({ ...base(), limites: limites(62, 100) }),
   'Limite desconhecido': () => ({ ...base(), limites: null })
 };
-const $ = (s) => document.querySelector(s), jeito = { tema: 'mar', lugar: 0, abreComWindows: true, conectando: false, problema: '' };
+const $ = (s) => document.querySelector(s), jeito = { tema: 'mar', lugar: 0, borda: 'cima', abreComWindows: true, conectando: false, problema: '' };
 let dados = base();
 const age = (quem) => (a) => {
   const l = $('#avisos'); l.textContent = quem + '  ' + JSON.stringify(a) + '\n' + l.textContent.slice(0, 6000);
@@ -84,7 +84,7 @@ const age = (quem) => (a) => {
   if (a.tipo === 'permitir' || a.tipo === 'negar' || a.tipo === 'responder') setTimeout(tira, 30);
   if (a.tipo === 'visto') { dados.sessoes = dados.sessoes.map((s) => (s.id === a.sessao ? { ...s, estado: 'parada' } : s)); manda(); }
   if (a.tipo === 'tema') { jeito.tema = a.valor; manda(); }
-  if (a.tipo === 'lugar') jeito.lugar = a.valor;
+  if (a.tipo === 'lugar') { jeito.lugar = a.valor; jeito.borda = a.borda; }
   if (a.tipo === 'abreComWindows') { jeito.abreComWindows = a.valor; manda(); }
   if (a.tipo === 'desconectar') { dados.conectado = false; manda(); }
   if (a.tipo === 'conectar') { jeito.conectando = true; manda(); setTimeout(() => { jeito.conectando = false; dados.conectado = true; manda(); }, 1200); }

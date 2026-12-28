@@ -1,4 +1,4 @@
-// Camarote: a barrinha no topo da tela.
+// Camarote: a barrinha, encostada em cima ou embaixo na tela.
 //
 //   const barra = new Barrinha(elemento, (acao) => { ... });
 //   barra.recebe({ ...dados });   // o programa conta o que está acontecendo no Claude
@@ -54,7 +54,8 @@ const MARCA_BARRA = `
 
 // ajustes de comportamento, em milissegundos
 const AJUSTE = {
-  altura: 600,          // altura da janela transparente da barrinha
+  altura: 600,          // altura do desenho, quase todo transparente: a luz do alerta usa esse espaço
+  folga: 5,             // distância entre a barrinha e a beira em que ela está
   abrir: 120,           // espera antes de abrir quando o mouse passa por cima, para não abrir sem querer
   fechar: 260,          // espera antes de fechar quando o mouse sai
   recolher: 20000,      // pedido aberto sem ninguém por perto: o cartão recolhe e a luz continua chamando
@@ -77,7 +78,7 @@ class Barrinha extends Cena {
     this.qa = (s) => [...raiz.querySelectorAll(s)];
     this.ilha = this.q('.ilha');
     this.mini = this.q('.mini');
-    this.dados = { tema: 'mar', lugar: 0, conectado: true, claudeAberto: null, sessoes: [], pedidos: [], limites: null, parada: false };
+    this.dados = { tema: 'mar', lugar: 0, borda: 'cima', conectado: true, claudeAberto: null, sessoes: [], pedidos: [], limites: null, parada: false };
     this.vagas = [null, null, null, null, null];
     this.respondidos = new Map();
     this.pedido = null;
@@ -86,6 +87,7 @@ class Barrinha extends Cena {
     this.porSi = false;
     this.sobre = false;
     this.onde = 0;
+    this.borda = 'cima';
     this.arr = null;
     this.relogio = 0;
     this.chegou = 0;
@@ -109,6 +111,7 @@ class Barrinha extends Cena {
     if (!Array.isArray(a.sessoes)) a.sessoes = [];
     if (!Array.isArray(a.pedidos)) a.pedidos = [];
     if (d.lugar !== undefined && !this.arr) this.onde = d.lugar > -0.5 && d.lugar < 0.5 ? +d.lugar : 0;
+    if (d.borda !== undefined && !this.arr) this.borda = d.borda === 'baixo' ? 'baixo' : 'cima';
     if (d.tema !== undefined) this.muda(a.tema);
     this.situa();
   }
@@ -152,6 +155,8 @@ class Barrinha extends Cena {
       this.relogio = 0;
       this.chegou = agora;
       this.aberta = this.porSi = est === 'ask' || est === 'quest';
+      // no meio do arrasto ela continua recolhida, e abre quando for solta
+      if (this.arr && this.arr.indo) { this.arr.chama = this.aberta; this.aberta = this.porSi = false; }
       if (est === 'done') { this.ang = 2.2; this.festa = 1; }
       if (this.aberta) this.ang = 2.9;
       clearTimeout(this.abrindo);
@@ -243,7 +248,7 @@ class Barrinha extends Cena {
   // o programa também pode chamar: barra.mouse(x, y), com a posição dentro da janela, ou barra.mouse(-1, -1) quando ele saiu
   mouse(x, y) {
     this.mx = x; this.my = y;
-    const m = this.m, w = this.larg || 0, h = this.alt || 0, cx = this.cx || 0, dentro = !!m && x >= cx - w / 2 && x <= cx + w / 2 && y >= 5 && y <= 5 + h;
+    const m = this.m, w = this.larg || 0, h = this.alt || 0, cx = this.cx || 0, dentro = !!m && x >= cx - w / 2 && x <= cx + w / 2 && y >= this.y && y <= this.y + h;
     if (this.arr) return;
     if (dentro === this.sobre) return;
     this.sobre = dentro;
@@ -265,42 +270,79 @@ class Barrinha extends Cena {
     if (v === this.aberta) return;
     this.aberta = v;
     this.porSi = false;
+    // embaixo, o cartão abre com os botões debaixo do mouse: por um instante, o clique ainda é para a barrinha
+    if (v && this.borda === 'baixo') this.chegou = performance.now();
     this.escreve();
     this.vigia();
     this.acorda();
   }
+  cedo() { return performance.now() - this.chegou < AJUSTE.firmar; }
 
-  // arrastar para os lados: ela fica onde for solta, e perto do meio encaixa no meio
+  // arrastar: ela anda solta pela tela, recolhida. De lado, fica onde for largada, e perto do meio encaixa no meio.
+  // De altura, gruda na beira mais perto, em cima ou embaixo
   arrasta() {
     const o = this.ouve.bind(this), i = this.ilha;
     o(i, 'pointerdown', (e) => {
-      if (e.button || this.arr || e.target.closest('.segura,.bt,.liga,.lin,code')) return;
-      this.arr = { id: e.pointerId, x0: e.clientX, y0: e.clientY, m0: this.meio(), indo: false };
+      if (e.button || this.arr || (e.target.closest('.segura,.bt,.liga,.lin,code') && !this.cedo())) return;
+      this.arr = { id: e.pointerId, x: e.clientX, y: e.clientY, indo: false };
     });
     // ouve a janela inteira: a pessoa pode sair da barrinha antes de o arrasto começar, ou soltar o botão longe dela
     o(window, 'pointermove', (e) => {
       const a = this.arr;
-      if (!a || e.pointerId !== a.id) return;
-      const dx = e.clientX - a.x0;
-      if (!a.indo) {
-        if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(e.clientY - a.y0)) return;
-        a.indo = true; a.x0 += Math.sign(dx) * 6; clearTimeout(this.abrindo);
-        try { i.setPointerCapture(a.id); } catch (x) { /* segue sem prender o ponteiro */ }
-        this.raiz.classList.add('levando');
-      }
-      this.leva(a.m0 + e.clientX - a.x0);
+      if (!a || e.pointerId !== a.id || a.fim) return;
+      // o botão já foi solto, e o Windows não contou: aconteceu com outra tela por cima, como a de bloqueio
+      if (!e.buttons) return solta(e);
+      if (!a.indo) { if (Math.hypot(e.clientX - a.x, e.clientY - a.y) < 6) return; this.pega(e); }
+      a.x = e.clientX; a.y = e.clientY;
+      // fora da janela, o mouse pode ter passado para outro monitor
+      if (a.x < 0 || a.y < 0 || a.x >= this.W || a.y >= this.alto) this.aoAgir({ tipo: 'passou' });
     });
     const solta = (e) => {
       const a = this.arr;
       if (!a || e.pointerId !== a.id) return;
-      this.arr = null;
-      if (a.indo) { this.raiz.classList.remove('levando'); this.guarda(); this.soltou = performance.now(); }
+      if (a.indo && e.type === 'pointerup') { a.x = e.clientX; a.y = e.clientY; }
+      // solta bem na passagem de um monitor para o outro: termina quando ela chegar
+      if (this.longe) { a.fim = true; return; }
+      if (a.indo) this.gruda(); else this.arr = null;
       this.mouse(e.type === 'pointercancel' ? -1 : e.clientX, e.type === 'pointercancel' ? -1 : e.clientY);
     };
     o(window, 'pointerup', solta);
     o(window, 'pointercancel', solta);
-    // o clique que vem junto com o soltar não abre nem fecha nada
-    o(i, 'click', (e) => { if (performance.now() - (this.soltou || -1e4) < 80) { e.stopPropagation(); e.preventDefault(); } }, true);
+    // o clique que vem junto com o soltar não abre nem fecha nada, e o que vem junto com o abrir não vale para os botões
+    o(i, 'click', (e) => { if (performance.now() - (this.soltou || -1e4) < 80 || (this.cedo() && e.target.closest('.carta'))) { e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+  pega(e) {
+    const a = this.arr;
+    clearTimeout(this.abrindo);
+    // "dx" e "dy" vão do mouse até a barrinha agora; "px" e "py", do ponto em que a pessoa pegou
+    Object.assign(a, { indo: true, dx: this.cx - e.clientX, dy: this.y - e.clientY, px: this.cx - a.x, py: this.y - a.y, chama: this.chama() });
+    this.voa = false;
+    this.abre(false);
+    try { this.ilha.setPointerCapture(a.id); } catch (x) { /* segue sem prender o ponteiro */ }
+    this.raiz.classList.add('levando');
+    this.aoAgir({ tipo: 'levando', valor: true });
+    this.acorda();
+  }
+  // vai com o mouse. Se a pessoa pegou pelo cartão aberto, a barrinha recolhida vem para baixo do mouse
+  acompanha(dt) {
+    const a = this.arr, m = this.m, c = this.calmo ? 1 : 1 - Math.exp(-dt * 18), f = Math.max(0, this.fechada / 2 - 14);
+    a.dx += (Math.max(-f, Math.min(f, a.px)) - a.dx) * c;
+    a.dy += (Math.max(-30, Math.min(-8, a.py)) - a.dy) * c;
+    this.leva(a.x + a.dx);
+    this.poeNoAlto(Math.max(AJUSTE.folga, Math.min(this.alto - AJUSTE.folga - m.h, a.y + a.dy)));
+  }
+  gruda() {
+    const a = this.ultimo = this.arr, y = this.y;
+    this.arr = null;
+    a.fim = true;
+    this.raiz.classList.remove('levando');
+    this.borda = y + this.alt / 2 < this.alto / 2 ? 'cima' : 'baixo';
+    this.poeNoAlto(y);
+    this.voa = true;
+    this.guarda();
+    this.soltou = performance.now();
+    if (a.chama && this.pedido) { this.aberta = this.porSi = true; this.escreve(); this.vigia(); }
+    this.acorda();
   }
   // o meio da barrinha, sem deixar que ela saia da tela
   meio(w = this.fechada || 174) { const f = Math.min(this.W / 2, w / 2 + 8); return Math.max(f, Math.min(this.W - f, this.W * (0.5 + this.onde))); }
@@ -309,7 +351,31 @@ class Barrinha extends Cena {
     this.onde = Math.abs(v - this.W / 2) < 12 ? 0 : v / this.W - 0.5;
     this.acorda();
   }
-  guarda() { this.dados.lugar = +this.onde.toFixed(4); this.aoAgir({ tipo: 'lugar', valor: this.dados.lugar }); }
+  guarda() { Object.assign(this.dados, { lugar: +this.onde.toFixed(4), borda: this.borda }); this.aoAgir({ tipo: 'lugar', valor: this.dados.lugar, borda: this.borda }); }
+  // o alto da barrinha quando ela está encostada. Embaixo, quem fica parado é o pé dela: o cartão abre para cima
+  encosto(h) { return this.borda === 'baixo' ? this.alto - AJUSTE.folga - h : AJUSTE.folga; }
+  // "d" é a distância que falta para encostar. A mola que cuida das medidas leva ela a zero
+  poeNoAlto(y) { this.m.d = y - this.encosto(this.m.h); this.v.d = 0; }
+
+  // o programa chama estas duas quando leva a janela para outro monitor no meio do arrasto. A primeira espera a tela mostrar que ela
+  // se apagou. A segunda recebe o tamanho novo da janela e onde o mouse está nela, e só acende com tudo já medido e desenhado
+  apaga() {
+    this.longe = true;
+    this.raiz.classList.add('longe');
+    return new Promise((ok) => { requestAnimationFrame(() => requestAnimationFrame(ok)); setTimeout(ok, 100); });
+  }
+  async acende(w, h, x, y) {
+    for (let i = 0; i < 30 && (Math.abs(innerWidth - w) > 1 || Math.abs(innerHeight - h) > 1); i++) await new Promise(requestAnimationFrame);
+    this.longe = false;
+    this.mede();
+    // se a pessoa soltou antes de ela chegar, o arrasto acaba aqui, já no monitor novo
+    const a = this.arr = this.arr || this.ultimo;
+    Object.assign(a, { x, y });
+    this.acompanha(1);
+    this.desenha();
+    this.raiz.classList.remove('longe');
+    if (a.fim) { this.gruda(); this.mouse(x, y); }
+  }
 
   // segurar para permitir: vale só para o pedido que estava na tela quando a pessoa apertou
   segura(b) {
@@ -455,6 +521,7 @@ class Barrinha extends Cena {
   mede() {
     this.W = Math.max(200, this.raiz.clientWidth);
     this.H = AJUSTE.altura;
+    this.alto = this.raiz.clientHeight || this.H;
     this.dpr = Math.min(window.devicePixelRatio || 1, 2) * this.nitidez;
     const w = Math.round(this.W * this.dpr), h = Math.round(this.H * this.dpr);
     if (this.luz.width !== w || this.luz.height !== h) { this.luz.width = w; this.luz.height = h; }
@@ -505,12 +572,15 @@ class Barrinha extends Cena {
     if (this.festa) this.festa = Math.max(0, this.festa - dt / 3.6);
     if (this.clarao) this.clarao = Math.max(0, this.clarao - dt / 0.9);
     this.relogio += dt;
-    const g = this.g;
+    const g = Object.assign(this.g, { d: 0 });
     if (!this.m) { this.m = { ...g }; this.v = {}; for (const k in g) this.v[k] = 0; }
     const m = this.m;
     this.caminhaLuz(dt);
     if (this.calmo) { Object.assign(m, g); for (const k in g) this.v[k] = 0; }
     else for (let r = 0; r < 4; r++) for (const k in g) { const h = dt / 4; this.v[k] += ((g[k] - m[k]) * 230 - this.v[k] * 25) * h; m[k] += this.v[k] * h; }
+    if (this.arr && this.arr.indo && !this.longe) this.acompanha(dt);
+    // chegou à beira: o programa já pode encolher a janela
+    else if (this.voa && Math.abs(m.d) < 0.3 && Math.abs(this.v.d) < 4) { this.voa = false; m.d = this.v.d = 0; this.aoAgir({ tipo: 'levando', valor: false }); }
     this.frota(dt, this.tema);
     if (this.troca < 1) {
       this.frota(dt, this.antes);
@@ -555,7 +625,11 @@ class Barrinha extends Cena {
     const p = this.p, m = this.m, w = this.larg = Math.max(40, m.w), h = this.alt = Math.max(24, m.h), st = this.ilha.style;
     st.width = w.toFixed(1) + 'px'; st.height = h.toFixed(1) + 'px';
     st.borderRadius = Math.min(m.raio, h / 2).toFixed(1) + 'px';
-    const cx = this.cx = this.meio(w);
+    const cx = this.cx = this.meio(w), y = this.y = this.encosto(h) + m.d, folga = AJUSTE.folga, px = window.devicePixelRatio || 1;
+    // o desenho acompanha a barrinha: em cima, ela fica no começo dele, com espaço para a luz descer; embaixo, no fim, com espaço para a luz subir
+    const desceu = Math.max(0, Math.min(1, (y - folga) / Math.max(1, this.alto - 2 * folga - h))), luzY = Math.round(desceu * (this.alto - this.H) * px) / px, topo = y - luzY;
+    st.top = y.toFixed(1) + 'px';
+    this.luz.style.transform = luzY ? `translateY(${luzY}px)` : '';
     this.raiz.style.setProperty('--dx', (cx - this.W / 2).toFixed(1) + 'px');
     // ela abriu ou fechou debaixo do mouse parado
     if (this.mx != null) this.mouse(this.mx, this.my);
@@ -568,13 +642,13 @@ class Barrinha extends Cena {
     if (this.troca < 1 && !pronto(R, this.antes)) { if (!nova) return; this.troca = 1; }
     this.semDesenho(false); this.pintou = true;
     const r = this.receita(), lx = cx + w / 2 - m.dir, esc = m.esc;
-    const cena = (t) => (t === 'motor' ? { ...r.comum, ...this.eixoDaBarra(p, cx, w, h) } : {
-      ...r.comum, ...r[t](232 * this.dpr), dpr: this.dpr, ilha: [cx, 5, w, h], raio: Math.min(m.raio, h / 2), cam: [(cx - lx) / esc, 1 / esc, m.hor],
+    const cena = (t) => (t === 'motor' ? { ...r.comum, ...this.eixoDaBarra(p, cx, topo, w, h) } : {
+      ...r.comum, ...r[t](232 * this.dpr), dpr: this.dpr, vira: 1 - 2 * desceu || 1e-3, ilha: [cx, topo, w, h], raio: Math.min(m.raio, h / 2), cam: [(cx - lx) / esc, 1 / esc, m.hor],
       sol: [(cx - w / 2 + m.sol - lx) / esc, m.solk * (1 - p.uso) + 0.02 + 0.2 * (1 - m.solk), m.solr],
       corte: m.corte, scrim: Math.max(0, m.scrim * (t === 'campo' ? 1.12 : 1)), scrimd: Math.max(0, m.scrimd * (t === 'campo' ? 1.25 : 1)), scrimf: t === 'campo' ? 0.20 : 0.26, vaza: p.vaza, exp: p.exp, borda: 1, raios: 0.4,
       bicho: 1.18 + 0.42 * Math.max(0, Math.min(1, (76 - esc) / 49)), fim: FIM
     });
-    const area = p.vaza > 0.01 ? [0, 0, this.W, this.H] : [cx - w / 2 - 70, 0, w + 140, h + 100], pinte = (t, e, junta) => pinta(R, t, e, this.luz.width, this.luz.height, area, junta);
+    const area = p.vaza > 0.01 ? [0, 0, this.W, this.H] : [cx - w / 2 - 70, topo - 70, w + 140, h + 170], pinte = (t, e, junta) => pinta(R, t, e, this.luz.width, this.luz.height, area, junta);
     if (this.troca < 1) { pinte(this.antes, cena(this.antes), null); if (nova) pinte(this.tema, cena(this.tema), suave(this.troca)); }
     else {
       const e = cena(this.tema);

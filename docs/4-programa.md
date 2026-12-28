@@ -24,10 +24,9 @@ docs/          estas instruções
 ## A janela da barrinha
 
 ```js
-const { x, y, width } = screen.getPrimaryDisplay().bounds;
 const barra = new BrowserWindow({
-  x, y, width, height: 600,
-  transparent: true, frame: false, hasShadow: false,
+  ...ondeFica(tela, embaixo || levando), // bandeja.js
+  type: 'toolbar', transparent: true, frame: false, hasShadow: false,
   resizable: false, movable: false, focusable: false, skipTaskbar: true, show: false,
   webPreferences: { preload, contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
 });
@@ -37,10 +36,14 @@ barra.loadFile('visual/barra.html');
 barra.once('ready-to-show', () => barra.showInactive());
 ```
 
-- A janela tem 600 de altura, mas quase tudo é transparente. A luz do alerta usa esse espaço.
+- A janela tem a largura do monitor, e quase tudo é transparente. Com a barrinha em cima, ela tem 600 de altura: a luz do alerta usa esse espaço. Com a barrinha embaixo, ou no meio de um arrasto, ela vai até a barra de tarefas.
+- Ela sempre começa no alto do monitor. Assim, mudar a altura não faz a barrinha piscar (filmado em 14 mudanças).
+- Ela nunca tem o tamanho exato do monitor. O Windows acharia que é um jogo em tela cheia.
+- `type: 'toolbar'`: com o mouse na barrinha, a janela recebe cliques. Sem esse tipo, os navegadores embaixo se acham cobertos por ela e param de desenhar (testado).
 - `focusable: false` impede que ela roube o teclado de quem está digitando.
 - Em `{ tipo: 'mouse', sobre }`: com `true`, `setIgnoreMouseEvents(false)`; com `false`, `setIgnoreMouseEvents(true, { forward: true })`.
-- Quando a tela mudar (`display-metrics-changed`, `display-added`, `display-removed`), ajuste posição e largura. O desenho se acerta sozinho.
+- Quando a tela mudar (`display-metrics-changed`, `display-added`, `display-removed`), ajuste posição e tamanho. O desenho se acerta sozinho. Se o monitor escolhido sumiu, vale o principal, sem esquecer a escolha.
+- Depois de criar a janela, confira o tamanho: com a tela ampliada, ela nasce uns 2 px maior que o pedido.
 - Não desligue a aceleração de vídeo: o desenho depende dela.
 
 ### O mouse pode escapar
@@ -48,6 +51,10 @@ barra.once('ready-to-show', () => barra.showInactive());
 A própria documentação do Electron avisa: no Windows, o `forward` para de funcionar enquanto a janela ativa for de um programa aberto como administrador, como o Gerenciador de Tarefas. A barrinha poderia ficar aberta, ou não abrir.
 
 Então, 8 vezes por segundo, compare `screen.getCursorScreenPoint()` com a última posição que a barrinha recebeu. Se for diferente, chame `barra.mouse(x, y)` na página, com a posição relativa à janela. Fora dela, `barra.mouse(-1, -1)`.
+
+### Outra janela por cima
+
+O `forward` conta o mouse mesmo quando ele está em outra janela, por cima da barrinha. Embaixo, perto do relógio, isso acontece toda hora: a caixinha da setinha, o volume, o calendário, o painel do Camarote. Por isso, em `{ tipo: 'mouse', sobre: true }`, o programa pergunta ao Windows qual janela está naquele ponto (`tapada`, em `olheiro.js`). Se for uma por cima da barrinha, responde `barra.mouse(-1, -1)`.
 
 ## O ícone da barra de tarefas
 
@@ -73,6 +80,7 @@ Com versão nova, `parado`, `trabalhando` e `dormindo` usam os arquivos terminad
 
 - Largura 372, altura do último `alturaPainel`, sem moldura, transparente.
 - Aparece logo acima do ícone, a 8 px da barra de tarefas e a pelo menos 8 px da beira da tela. Funciona também com a barra de tarefas em outro lado.
+- Fica por cima da barrinha: `setAlwaysOnTop(true, 'pop-up-menu')`. Sem o segundo valor, o Electron o põe atrás da barra de tarefas, e a barrinha cobre os botões dele.
 - Fecha quando perde o foco e com `Esc`.
 - Na primeira vez que o programa abre, o painel abre sozinho, com "Falta só conectar com o Claude".
 - Sem o número do limite da semana, uma frase embaixo da chave explica por que ele não aparece.
@@ -80,7 +88,7 @@ Com versão nova, `parado`, `trabalhando` e `dormindo` usam os arquivos terminad
 
 ## Guardar escolhas
 
-Um arquivo em `app.getPath('userData')`: `tema`, `lugar`, `abreComWindows`, `porta`, `segredo` e o último limite conhecido. Se o arquivo estiver estragado, comece do zero sem travar.
+Um arquivo em `app.getPath('userData')`: `tema`, `lugar`, `borda`, `tela` (o número do monitor, ou 0 para o principal), `abreComWindows`, `porta`, `segredo` e o último limite conhecido. Se o arquivo estiver estragado, comece do zero sem travar.
 
 ## Outros cuidados
 
@@ -127,7 +135,7 @@ Quem controla a conta do GitHub manda programa para todos que usam o Camarote. E
 ## O GitHub
 
 - Nome: `camarote-agentes-ia`. O programa se chama só Camarote.
-- Descrição: "Um widget animado que mostra no topo da tela o que o Claude Code está fazendo".
+- Descrição: "Um widget animado que mostra na tela o que o Claude Code está fazendo".
 - Assuntos: `claude-code`, `widget`, `windows`, `electron`, `desktop-widget`, `webgl`.
 - Imagem de compartilhamento: `github/capa.jpg`, em Settings, Social preview.
 - O instalador vai em Releases, não junto com o código.

@@ -69,8 +69,8 @@ const chave = (agente, ferramenta, dados) => [agente || '', ferramenta, dados].j
 const decisao = (d) => ({ hookSpecificOutput: { hookEventName: 'PermissionRequest', decision: d } });
 
 class Estado {
-  constructor({ aoMudar = () => {}, agora = Date.now, espia = () => () => false, limiteAcabou = () => null } = {}) {
-    Object.assign(this, { espia, limiteAcabou }); // conversa.js
+  constructor({ aoMudar = () => {}, agora = Date.now, espia = () => () => false, limiteAcabou = () => null, comoChama = () => '' } = {}) {
+    Object.assign(this, { espia, limiteAcabou, comoChama }); // conversa.js
     this.aoMudar = aoMudar;
     this.agora = agora;
     this.sessoes = new Map();
@@ -88,8 +88,14 @@ class Estado {
     if (certa) s.pasta = projeto(certa); else if (e.cwd && !s.pasta) s.pasta = projeto(e.cwd);
     if (e.conversa) s.conversa = e.conversa;
     if (e.session_title) s.titulo = texto(e.session_title);
+    if (e.transcript_path) s.arquivo = e.transcript_path;
+    this.batiza(s);
     return s;
   }
+  // como a conversa se chama na tela do Claude
+  batiza(s) { s.naTela = this.comoChama(s.arquivo) || s.naTela; }
+  // o id da sessão que tem esse nome na tela do Claude. Na dúvida, com duas de mesmo nome, nenhuma
+  comNome(nome) { const S = nome ? [...this.sessoes.values()].filter((s) => s.naTela === nome) : []; return S.length === 1 ? S[0].id : null; }
 
   evento(e) {
     if (!e || !e.session_id) return;
@@ -167,7 +173,7 @@ class Estado {
     if (a.tipo === 'permitir') fim(decisao({ behavior: 'allow' }));
     else if (a.tipo === 'negar') fim(decisao({ behavior: 'deny', message: 'A pessoa negou este pedido. Procure outro caminho ou pergunte o que ela prefere.' }));
     else if (a.tipo === 'responder') { if (p) fim(decisao({ behavior: 'allow', updatedInput: { questions: p.entrada.questions, answers: { [p.entrada.questions[0].question]: a.resposta } } })); }
-    else if (a.tipo === 'visto') { if (s && s.estado === 'terminou') { s.estado = 'parada'; this.aoMudar(); } }
+    else if (a.tipo === 'visto') { if (this.viu(a.sessao)) this.aoMudar(); }
     // abrir a conversa é com o programa; aqui só a decisão volta para lá
     else if (a.tipo === 'abrir') { if (p) this.soNaConversa(p.id); return false; }
     else return false;
@@ -193,6 +199,8 @@ class Estado {
       const uso = !p.agente && this.uso(p);
       if (uso && p.decidiu(uso)) { this.tira(p.sessao, (q) => q === p); mudou = true; }
     }
+    // o Claude pode trocar o nome da conversa com um aviso esperando
+    for (const s of this.sessoes.values()) if (s.estado === 'terminou' || this.pedidos.some((p) => p.sessao === s.id)) { const antes = s.naTela; this.batiza(s); mudou ||= s.naTela !== antes; }
     for (const s of this.sessoes.values()) if (s.semCota) {
       const l = this.limiteAcabou(s.semCota);
       s.semCota = '';
@@ -201,8 +209,8 @@ class Estado {
     for (const s of this.sessoes.values()) if ((s.estado === 'terminou' && t - s.desde > prazo) || (s.estado === 'trabalhando' && t - s.sinal > TEMPO.semNoticia)) { s.estado = 'parada'; mudou = true; }
     if (mudou) this.aoMudar();
   }
-  // a pessoa está no Claude: o que terminou, ela já viu
-  vistos() { for (const s of this.sessoes.values()) if (s.estado === 'terminou') s.estado = 'parada'; }
+  // a pessoa está vendo esta conversa: se terminou, ela já viu. Devolve true quando mudou algo
+  viu(id) { const s = this.sessoes.get(id); if (!s || s.estado !== 'terminou') return false; s.estado = 'parada'; return true; }
   // nenhum processo do Claude aberto: as sessões que sobraram foram fechadas à força
   claudeFechou() { if (!this.sessoes.size) return; [...this.sessoes.keys()].forEach((id) => this.tira(id)); this.sessoes.clear(); this.aoMudar(); }
 

@@ -10,6 +10,9 @@ const fs = require('node:fs');
 const CAMPOS = {
   tema: ['mar', (v) => ['mar', 'campo', 'motor'].includes(v)],
   lugar: [0, (v) => typeof v === 'number' && v > -0.5 && v < 0.5],
+  borda: ['cima', (v) => ['cima', 'baixo'].includes(v)],
+  // o número que o Windows dá ao monitor. 0 é o principal
+  tela: [0, Number.isSafeInteger],
   abreComWindows: [true, (v) => typeof v === 'boolean'],
   // por onde o Claude fala com o programa. Sorteados na primeira vez
   porta: [0, (v) => Number.isInteger(v) && v > 1023 && v < 65536],

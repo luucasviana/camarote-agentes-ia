@@ -17,12 +17,13 @@ html,body{margin:0;background:transparent;overflow:hidden}
 .fw i,.fw em{font-style:normal}
 .vivo{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* a barrinha: a janela é transparente e ocupa a largura da tela */
-.barra{width:100%;height:600px;overflow:hidden}
+/* a barrinha: a janela é transparente e ocupa a largura da tela. A altura em que a barrinha está quem põe é barra.js */
+.barra{width:100%;height:100vh;overflow:hidden}
 .luz{position:absolute;top:0;left:0;width:100%;height:600px;pointer-events:none}
 .ilha{position:absolute;top:5px;left:calc(50% + var(--dx,0px));touch-action:none;cursor:grab;transform:translateX(-50%);width:250px;height:38px;overflow:hidden;color:#fff;border-radius:19px}
 .mini{position:absolute;inset:0;width:100%;height:100%;max-height:38px;padding:0 15px 0 17px;display:flex;align-items:center;justify-content:space-between;border:0;background:none;color:#fff;font-size:13px;font-weight:600;line-height:1;font-stretch:90%;text-shadow:0 1px 2px var(--sbr);transition:opacity .2s}
 .mini.some{opacity:0;pointer-events:none}
+.longe .ilha,.longe .luz{opacity:0}
 .levando,.levando .ilha,.levando .ilha *{cursor:grabbing!important;user-select:none;-webkit-user-select:none}
 .mini span{flex:none;white-space:nowrap}
 .m1{max-width:250px;padding-block:4px;margin-block:-4px;overflow:hidden;text-overflow:ellipsis}

@@ -26,6 +26,7 @@ Mande o objeto inteiro ou só o que mudou. Listas são sempre trocadas por intei
 |---|---|
 | `tema` | `'mar'`, `'campo'` ou `'motor'` |
 | `lugar` | de `-0.5` a `0.5`: fração da largura da tela a partir do meio. `0` é o meio |
+| `borda` | `'cima'` ou `'baixo'`: a beira em que a barrinha fica |
 | `conectado` | `true` quando a ligação com o Claude Code está instalada |
 | `claudeAberto` | `true` ou `false`. Com `null`, vale "tem alguma sessão" |
 | `sessoes` | lista de sessões, abaixo |
@@ -79,9 +80,11 @@ Todas as datas são em milissegundos, como em `Date.now()`. `usado` vai de 0 a 1
 
 | Ação | O que o programa faz |
 |---|---|
-| `{ tipo: 'mouse', sobre }` | `true`: a janela passa a receber cliques. `false`: volta a deixar o mouse passar |
+| `{ tipo: 'mouse', sobre }` | `true`: a janela passa a receber cliques, a não ser que outra janela esteja por cima dela bem ali. `false`: volta a deixar o mouse passar |
 | `{ tipo: 'situacao', situacao, sinal, tema, frase }` | troca o ícone da barra de tarefas pelo `sinal` e o texto dele pela `frase` |
-| `{ tipo: 'lugar', valor }` | guarda o lugar |
+| `{ tipo: 'levando', valor }` | `true`: a pessoa começou a arrastar, e a janela cresce até a barra de tarefas. `false`: a barrinha grudou, e a janela volta ao tamanho certo |
+| `{ tipo: 'passou' }` | no arrasto, o mouse saiu da janela. Se ele está em outro monitor, leva a janela para lá |
+| `{ tipo: 'lugar', valor, borda }` | guarda o lugar, a beira e o monitor em que a janela está |
 | `{ tipo: 'permitir', pedido, sessao }` | responde ao Claude, tira o pedido da lista e manda os dados |
 | `{ tipo: 'negar', pedido, sessao }` | idem |
 | `{ tipo: 'responder', pedido, sessao, resposta }` | idem. `resposta` é uma das `opcoes`, igual à recebida |
@@ -108,6 +111,10 @@ Todas as datas são em milissegundos, como em `Date.now()`. `usado` vai de 0 a 1
 ## Se o mouse escapar
 
 A barrinha também aceita a posição do mouse por fora: `barra.mouse(x, y)`, com a posição dentro da janela, ou `barra.mouse(-1, -1)` quando ele saiu. O arquivo `4-programa.md` explica quando isso é necessário.
+
+## Trocar de monitor no meio do arrasto
+
+O programa chama `barra.apaga()`, espera a resposta, move a janela e chama `barra.acende(largura, altura, x, y)`, com o tamanho novo dela e a posição do mouse dentro dela. Sem isso, a barrinha apareceria por um instante no lugar errado. Ela some por uns 20 ms.
 
 ## Para testar sem o Claude
 

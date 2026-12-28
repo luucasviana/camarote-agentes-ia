@@ -4,7 +4,7 @@
 <h1 align="center">Camarote Agentes IA</h1>
 <p align="center">Veja de camarote o que o Claude Code está fazendo.</p>
 
-Uma barrinha animada que fica no topo da tela do Windows e mostra o trabalho dos seus agentes de IA. Ela diz quantas sessões estão trabalhando e avisa quando o limite da semana acaba. Quando o Claude precisa de você, ela acende e chama a sua atenção, mesmo que você esteja em outro programa.
+Uma barrinha animada que fica na beira da tela do Windows, em cima ou embaixo, e mostra o trabalho dos seus agentes de IA. Ela diz quantas sessões estão trabalhando e avisa quando o limite da semana acaba. Quando o Claude precisa de você, ela acende e chama a sua atenção, mesmo que você esteja em outro programa, em outro monitor ou em outra conversa.
 
 **Funciona só com o Claude Code.**
 
@@ -28,7 +28,7 @@ Uma barrinha animada que fica no topo da tela do Windows e mostra o trabalho dos
 - Responder a uma pergunta com um clique.
 - Abrir a conversa certa direto pela barrinha, no aplicativo do Claude.
 - Ver quanto do limite da semana já foi, se você usa o Claude Code no terminal. O aplicativo não informa esse número.
-- Arrastar a barrinha para o lugar que preferir.
+- Arrastar a barrinha para o lugar que preferir: em cima ou embaixo, em qualquer monitor.
 - Trocar o tema pelo ícone da barra de tarefas.
 - Atualizar com um clique. Quando sai versão nova, o ícone ganha uma bolinha laranja: clique nele e em **Atualizar**.
 
@@ -49,6 +49,8 @@ Para tirar o Camarote, desinstale pelas configurações do Windows. Ele tira os 
 ## Privacidade
 
 Tudo fica no seu computador. O botão **Conectar** acrescenta avisos na configuração do Claude Code, e o **Desconectar** tira.
+
+Para não chamar à toa, ele olha qual conversa está aberta no aplicativo do Claude, pelo título da janela. De nenhum outro programa ele lê o título.
 
 O Camarote só usa a internet para ver, no GitHub, se saiu uma versão nova dele e para baixá-la quando você pede.
 

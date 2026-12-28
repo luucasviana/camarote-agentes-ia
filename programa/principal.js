@@ -1,4 +1,4 @@
-// Camarote: o programa. Abre a barrinha no topo da tela, põe o ícone na barra de tarefas, abre o painel por ele,
+// Camarote: o programa. Abre a barrinha na tela, põe o ícone na barra de tarefas, abre o painel por ele,
 // guarda o que a pessoa escolheu, faz a ligação com o Claude e se atualiza.
 const { app, BrowserWindow, ipcMain, nativeImage, nativeTheme, net, powerMonitor, screen, shell, Tray } = require('electron');
 const fs = require('node:fs');
@@ -8,11 +8,11 @@ const { randomBytes } = require('node:crypto');
 const { once } = require('node:events');
 const { Escolhas } = require('./escolhas.js');
 const { Estado } = require('./estado.js');
-const { espia, limiteAcabou } = require('./conversa.js');
+const { espia, limiteAcabou, comoChama } = require('./conversa.js');
 const { abreServidor } = require('./servidor.js');
 const { Configuracao } = require('./configuracao.js');
 const { Olheiro } = require('./olheiro.js');
-const { quadros, ondeAbre } = require('./bandeja.js');
+const { quadros, ondeAbre, ondeFica } = require('./bandeja.js');
 const { ULTIMA, novidade, baixa } = require('./atualizacao.js');
 
 const daqui = (...p) => path.join(__dirname, ...p);
@@ -20,8 +20,18 @@ const seguro = { preload: daqui('preload.js'), contextIsolation: true, nodeInteg
 let escolhas, barra, bandeja, painel;
 
 // ---------- o que as janelas mostram ----------
-const estado = new Estado({ aoMudar: atualiza, espia, limiteAcabou });
-const olheiro = new Olheiro({ aoMudar: () => { if (olheiro.aberto === false) estado.claudeFechou(); estado.tique(); atualiza(); } });
+const estado = new Estado({ aoMudar: atualiza, espia, limiteAcabou, comoChama });
+let abriu = '';
+const olheiro = new Olheiro({
+  janela: () => (barra.isDestroyed() ? 0 : barra.getNativeWindowHandle().readInt32LE()),
+  aoMudar: () => {
+    if (olheiro.aberto === false) estado.claudeFechou();
+    estado.tique();
+    // a pessoa acabou de abrir esta conversa: o "terminou" dela já foi visto, em qualquer monitor
+    if (olheiro.conversa !== abriu) { abriu = olheiro.conversa; estado.viu(estado.comNome(abriu)); }
+    atualiza();
+  }
+});
 const ligacao = { conectado: false, conectando: false, problema: '' };
 
 // com a tela bloqueada ou o computador dormindo, ninguém está vendo: o desenho para
@@ -31,10 +41,14 @@ for (const [comeca, acaba] of [['lock-screen', 'unlock-screen'], ['suspend', 're
   powerMonitor.on(acaba, () => { descanso.delete(comeca); manda(); });
 }
 
-// com o Claude na frente, a barrinha não chama: a pessoa já está lá
-const dados = () => ({ ...estado.dados(), ...(olheiro.naFrente && { pedidos: [] }), ...ligacao, claudeAberto: olheiro.aberto, parada: descanso.size > 0, tema: escolhas.tema, abreComWindows: escolhas.abreComWindows, nova });
+// a barrinha só não chama pela conversa que a pessoa está vendo: aberta no Claude, com ele na frente e no mesmo monitor que ela
+const vendo = () => (olheiro.aqui ? estado.comNome(olheiro.conversa) : null);
+function dados() {
+  const d = estado.dados(), vista = vendo();
+  return { ...d, pedidos: d.pedidos.filter((p) => p.sessao !== vista), ...ligacao, claudeAberto: olheiro.aberto, parada: descanso.size > 0, tema: escolhas.tema, abreComWindows: escolhas.abreComWindows, nova };
+}
 function atualiza() {
-  if (olheiro.naFrente) estado.vistos();
+  estado.viu(vendo());
   if (JSON.stringify(estado.limites) !== JSON.stringify(escolhas.limites)) escolhas.guarda({ limites: estado.limites });
   manda();
 }
@@ -103,20 +117,45 @@ async function instalaNova() {
 }
 
 // ---------- a barrinha ----------
-// a janela tem a largura da tela e 600 de altura, quase tudo transparente: a luz do alerta usa esse espaço
-const noTopo = () => { const { x, y, width } = screen.getPrimaryDisplay().bounds; return { x, y, width, height: 600 }; };
+let tela, levando = false, passando = false;
+// o monitor em que a pessoa deixou a barrinha, ou aquele em que ela está sendo levada. Se ele for desligado, vale o principal até ele voltar
+const telaCerta = () => screen.getAllDisplays().find((d) => d.id === (levando ? tela.id : escolhas.tela)) || screen.getPrimaryDisplay();
+const lugarDaJanela = () => ondeFica(tela, levando || escolhas.borda === 'baixo');
+function encaixa() {
+  const certo = lugarDaJanela(), errado = () => { const b = barra.getBounds(); return ['x', 'y', 'width', 'height'].some((k) => b[k] !== certo[k]); };
+  // entre monitores com ampliação diferente, a primeira vez pode sair no tamanho do monitor antigo
+  for (let i = 0; i < 2 && errado(); i++) barra.setBounds(certo);
+}
+const naBarra = (ordem) => barra.webContents.executeJavaScript('barra.' + ordem).catch(() => {});
+// no meio do arrasto, o mouse passou para outro monitor: a janela vai atrás. A barrinha se apaga antes e acende depois,
+// senão aparece por um instante no lugar errado
+async function passaDeMonitor() {
+  const nova = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  if (passando || !levando || nova.id === tela.id) return;
+  passando = true;
+  await naBarra('apaga()');
+  tela = nova;
+  levando = true; // a pessoa pode ter soltado nesse meio-tempo: a barrinha ainda vai pousar
+  encaixa();
+  const m = screen.getCursorScreenPoint(), { x, y, width, height } = barra.getBounds();
+  await naBarra(`acende(${width}, ${height}, ${m.x - x}, ${m.y - y})`);
+  passando = false;
+}
 
 function abreBarra() {
+  tela = telaCerta();
+  // "toolbar": sem isso, com o mouse na barrinha, os navegadores embaixo se acham cobertos por uma janela inteira e param de desenhar
   barra = new BrowserWindow({
-    ...noTopo(), transparent: true, frame: false, hasShadow: false,
+    ...lugarDaJanela(), type: 'toolbar', transparent: true, frame: false, hasShadow: false,
     resizable: false, movable: false, focusable: false, skipTaskbar: true, show: false,
     webPreferences: { ...seguro, backgroundThrottling: false }
   });
   barra.setAlwaysOnTop(true, 'screen-saver');
   barra.setIgnoreMouseEvents(true, { forward: true });
   barra.loadFile(daqui('..', 'visual', 'barra.html'));
-  barra.once('ready-to-show', () => barra.showInactive());
-  for (const mudou of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(mudou, () => barra.setBounds(noTopo()));
+  // com a tela ampliada, ela nasce um pouco maior que o pedido
+  barra.once('ready-to-show', () => { encaixa(); barra.showInactive(); });
+  for (const mudou of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(mudou, () => { tela = telaCerta(); encaixa(); });
   const vigia = setInterval(confereMouse, 125);
   barra.once('closed', () => clearInterval(vigia));
 }
@@ -185,8 +224,8 @@ function abrePainel() {
 function poePainel() {
   if (!aberto || !pronto) return;
   painel.setBounds(ondeAbre(icone, screen.getDisplayNearestPoint(icone).workArea, 372, altura));
-  // por cima de tudo, senão a caixinha da setinha cobre um pedaço dele
-  painel.setAlwaysOnTop(true);
+  // por cima de tudo, senão a caixinha da setinha e a barrinha cobrem um pedaço dele. Sem o "pop-up-menu", ele fica atrás delas
+  painel.setAlwaysOnTop(true, 'pop-up-menu');
   painel.show();
 }
 function fechaPainel() {
@@ -202,14 +241,23 @@ function fechaPainel() {
 // ---------- o que as janelas pedem ----------
 ipcMain.on('acao', (evento, a) => {
   if (a.tipo === 'pronta') {
-    evento.sender.send('dados', { ...dados(), lugar: escolhas.lugar });
+    evento.sender.send('dados', { ...dados(), lugar: escolhas.lugar, borda: escolhas.borda });
     // o painel só aparece depois de se arrumar com esses dados, senão pisca "Falta conectar" antes
     if (a.janela === 'painel') evento.sender.executeJavaScript('0').then(() => { pronto = true; poePainel(); }).catch(() => {});
   }
-  else if (a.tipo === 'mouse') { if (a.sobre) barra.setIgnoreMouseEvents(false); else barra.setIgnoreMouseEvents(true, { forward: true }); }
+  else if (a.tipo === 'mouse') {
+    // o Windows conta o mouse à barrinha mesmo quando ele está em outra janela, por cima dela
+    if (a.sobre && olheiro.windows.tapada()) naBarra('mouse(-1, -1)');
+    else if (a.sobre) barra.setIgnoreMouseEvents(false);
+    else barra.setIgnoreMouseEvents(true, { forward: true });
+  }
   else if (a.tipo === 'situacao') { mostra = a; pintaIcone(); }
+  // arrastando, a janela cresce até a barra de tarefas. Quando a barrinha gruda em cima, ela volta a ter 600 de altura
+  else if (a.tipo === 'levando') { levando = a.valor; encaixa(); }
+  else if (a.tipo === 'passou') passaDeMonitor();
   else if (a.tipo === 'lugar' || a.tipo === 'tema' || a.tipo === 'abreComWindows') {
-    if (!escolhas.guarda({ [a.tipo]: a.valor })) console.error('Não deu para guardar as escolhas em ' + escolhas.arquivo);
+    const onde = a.tipo === 'lugar' && { borda: a.borda, tela: tela.id === screen.getPrimaryDisplay().id ? 0 : tela.id };
+    if (!escolhas.guarda({ [a.tipo]: a.valor, ...onde })) console.error('Não deu para guardar as escolhas em ' + escolhas.arquivo);
     if (a.tipo === 'abreComWindows') abreComWindows();
     if (a.tipo !== 'lugar') manda();
   }

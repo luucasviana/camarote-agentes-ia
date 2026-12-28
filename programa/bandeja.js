@@ -1,4 +1,5 @@
-// Camarote: o ícone da barra de tarefas. Aqui só se calcula quais desenhos ele mostra e onde o painel abre.
+// Camarote: o ícone da barra de tarefas e o lugar das janelas. Aqui só se calcula quais desenhos ele mostra, onde o painel abre
+// e que pedaço da tela a janela da barrinha ocupa.
 // Quem mexe no ícone e nas janelas é principal.js.
 
 // os arquivos de cada sinal, na ordem, e de quanto em quanto tempo um troca pelo outro. Com versão nova, entra a bolinha laranja,
@@ -25,4 +26,11 @@ function ondeAbre(icone, area, width, height) {
   return { x, y: cabe(i.y + i.height / 2, height, area.y, area.height), width, height };
 }
 
-module.exports = { quadros, ondeAbre };
+// a janela da barrinha tem a largura do monitor, quase tudo transparente. Em cima, 600 de altura bastam: a luz do alerta usa esse espaço.
+// Embaixo, ou enquanto a pessoa arrasta, ela desce até a barra de tarefas. O começo é sempre o mesmo, para a barrinha não piscar
+// quando o tamanho muda, e sobra 1 ponto no fim: uma janela do tamanho exato do monitor, para o Windows, é um jogo
+function ondeFica({ bounds: { x, y, width, height }, workArea }, inteira) {
+  return { x, y, width, height: inteira ? Math.min(workArea.y + workArea.height, y + height - 1) - y : 600 };
+}
+
+module.exports = { quadros, ondeAbre, ondeFica };

@@ -91,7 +91,7 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 
 ## O que apareceu fora do roteiro
 
-**1. A barrinha só avisa fora do Claude.** Regra do dono do projeto, já escrita em `1-comportamento.md`. Testada ao vivo e em seis situações imitadas. O programa olha qual é o dono da janela da frente: se for `claude`, a barrinha não chama. Ao sair do Claude, ela espera 0,7 segundo, para não piscar numa troca rápida de janela. Quem usa o Claude no terminal tem o terminal na frente, e não o `claude`: para essa pessoa a regra ainda não vale.
+**1. A barrinha só avisa fora do Claude.** (Regra trocada na 0.3.0: veja "Barrinha solta", no fim da lista das etapas.) Regra do dono do projeto, já escrita em `1-comportamento.md`. Testada ao vivo e em seis situações imitadas. O programa olha qual é o dono da janela da frente: se for `claude`, a barrinha não chama. Ao sair do Claude, ela espera 0,7 segundo, para não piscar numa troca rápida de janela. Quem usa o Claude no terminal tem o terminal na frente, e não o `claude`: para essa pessoa a regra ainda não vale.
 
 **2. O aviso `Interrupt` incomoda em versões antigas.** No terminal 2.1.322, toda vez que a pessoa abre o Claude aparece a tela "Settings Warning", e ela precisa escolher "Continue". O resto da configuração continua valendo. O `Interrupt` só existe a partir da 2.1.335.
 
@@ -105,7 +105,7 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 
 **Etapa 4 (feita em 23/12/2026)**
 
-- A regra de só avisar fora do Claude está em `olheiro.js`. Ele usa a peça `koffi` e gasta 0,03% de um núcleo do processador.
+- A regra de quando avisar depende de `olheiro.js`, que olha qual janela está na frente. Ele usa a peça `koffi` e gasta 0,03% de um núcleo do processador.
 - O `Interrupt` entra sempre: sem ele, uma conversa interrompida no aplicativo continuaria como "trabalhando". O alerta do terminal antigo está explicado no `README.md`.
 - Um aviso automático no meio do trabalho não zera mais o tempo.
 - O nome da sessão é o da pasta do projeto, mesmo que o Claude esteja numa pasta de dentro. Isso acontecia em 7 de 60 conversas.
@@ -134,7 +134,8 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 - A peça `koffi` funciona dentro do programa instalado.
 - O antivírus do Windows não acusou nada no instalador.
 - **Reiniciar (27/12/2026):** o Windows abriu o Farol sozinho, 29 segundos depois da entrada. O dono já o tinha aberto pelo atalho, 5 segundos antes, e o painel pulou na tela sem ninguém pedir. Isso foi corrigido. Para ver a fila: Visualizador de Eventos, `Microsoft-Windows-Shell-Core/Operational`, eventos 9705 a 9708.
-- **Falta conferir de verdade** a versão corrigida depois de reiniciar e instalar em outro usuário do Windows.
+- **Ligar o computador (28/12/2026):** o Camarote 0.2.0 abriu sozinho, 26 segundos depois.
+- **Falta conferir de verdade** instalar em outro usuário do Windows.
 
 **Etapa 8 (27/12/2026)**
 
@@ -160,6 +161,21 @@ Perguntar com o `tasklist` leva 0,1 segundo. De dentro de um programa que já es
 **Dois textos da barrinha (0.2.1, 27/12/2026)**
 
 - Com o ok do dono, `visual/camarote.css` mudou em dois pontos. No Mar e no Campo, "Segure para permitir" ficava 3 pontos fora do meio do botão. Na barrinha fechada, a perna de letras como "j" e "g" saía cortada.
+
+**Barrinha solta e regra nova de quando chamar (0.3.0, 28/12/2026)**
+
+- Pedida pelo dono, que deixa o Claude num monitor e trabalha no outro: a barrinha ficava quieta com o Claude na frente. Agora ela vai para qualquer monitor, em cima ou embaixo, e só fica quieta na conversa que está aberta ao lado dela.
+- **Como ela sabe qual conversa está aberta:** o título da janela do Claude é "Nome da conversa — Claude" (ao vivo). O mesmo nome fica em `customTitle`, perto do fim do arquivo da conversa. Bateu em 56 das 60 conversas conferidas; as outras 4 não tinham nome. São detalhes internos do Claude: se mudarem, a barrinha passa a chamar sempre.
+- Conversas com o mesmo nome são raras. Nesse caso, ela chama.
+- Olhar a janela da frente leva 0,13 ms, cinco vezes por segundo.
+- A regra passou em 20 situações, no programa de verdade, com um Claude de mentira na frente (imitado). Com o Claude de verdade, ela reconheceu a conversa aberta e o monitor certo (ao vivo).
+- O arrasto passou entre os dois monitores do dono, com um mouse de mentira: soltar bem na passagem, ir e voltar depressa, desligar e ligar o monitor (imitado), fechar e abrir. Passou também com a tela ampliada em 125%, 150% e 175%, num monitor só.
+- O desenho em cima não mudou em nenhum ponto. Foram comparados 12 momentos, nos três temas, com o relógio controlado.
+- Para a luz subir com a barrinha embaixo, `cena.js` troca quatro trechos de `desenhos.js` na hora de entregar o texto à placa de vídeo. O arquivo gerado continua igual. Se ele for gerado de novo e um trecho mudar, a luz volta a descer.
+- Três defeitos só apareceram testando, e estão explicados em `4-programa.md`: os navegadores embaixo paravam de desenhar, o painel abria atrás da barrinha, e o cartão abria por trás dos menus perto do relógio.
+- Instalada por cima da 0.2.0 no computador do dono: tema, lugar e ligação continuaram, e a configuração do Claude não mudou (ao vivo).
+- O dono testou a versão instalada (ao vivo). Com a mão, levou a barrinha de um monitor para o outro, ida e volta, e ela grudou onde foi solta. O "terminou" apareceu com o Claude no outro monitor, e também com o Claude ao lado dela em outra conversa.
+- **Falta conferir de verdade:** dois monitores com ampliações diferentes. Os do dono estão os dois em 100%.
 
 ## Como ficou o computador
 

@@ -1,9 +1,9 @@
 {
   "name": "camarote",
   "productName": "Camarote",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "private": true,
-  "description": "Um widget animado que mostra no topo da tela o que o Claude Code está fazendo",
+  "description": "Um widget animado que mostra na tela o que o Claude Code está fazendo",
   "author": "Camarote",
   "main": "programa/principal.js",
   "scripts": {
